@@ -52,7 +52,7 @@ public final class BrowserActivity extends Activity {
     private static final String PREFS = "nine_tail_catalogue";
     private static final String CACHE_KEY = "csv";
     private static final String SHEET_CSV =
-        "https://docs.google.com/spreadsheets/d/1VLCJE_YxSQlPbjQojaFTy1ZzrmpitetsAXDgTUpbHzs/export?format=csv";
+        "https://docs.google.com/spreadsheets/d/1VLCJE_YxSQlPbjQojaFTy1ZzrmpitetsAXDgTUpbHzs/gviz/tq?tqx=out:csv&sheet=Sheet2";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
