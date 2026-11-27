@@ -53,7 +53,7 @@ public final class BrowserActivity extends Activity {
     private static final int MUTED = Color.rgb(157, 173, 196);
     private static final int BLUE = Color.rgb(116, 169, 235);
     private static final String PREFS = "nine_tail_catalogue";
-    private static final String CACHE_KEY = "csv";
+    private static final String CACHE_KEY = "csv_sheet2_v2";
     private static final String BOOKMARKS_KEY = "bookmarks_v1";
     private static final String HISTORY_KEY = "history_v1";
     private static final String SHEET_CSV =
@@ -576,18 +576,40 @@ public final class BrowserActivity extends Activity {
         animeSites.clear();
         List<List<String>> rows = parseCsv(csv);
         if (rows.isEmpty()) return;
-        int start = 0;
-        List<String> first = rows.get(0);
-        if (first.size() >= 2 && first.get(0).trim().equalsIgnoreCase("Manga") &&
-            first.get(1).trim().equalsIgnoreCase("Anime")) start = 1;
-        for (int i = start; i < rows.size(); i++) {
+
+        // Resolve columns from the actual Sheet2 header instead of assuming
+        // that Manga is always column A and Anime is always column B.
+        int mangaColumn = 0;
+        int animeColumn = 1;
+        int firstDataRow = 0;
+        List<String> header = rows.get(0);
+        int detectedManga = -1;
+        int detectedAnime = -1;
+        for (int column = 0; column < header.size(); column++) {
+            String label = header.get(column) == null ? "" :
+                header.get(column).replace("\uFEFF", "").trim().toLowerCase(Locale.ROOT);
+            if (label.equals("manga") || label.startsWith("manga ") ||
+                label.equals("manga sites") || label.equals("manga websites")) {
+                detectedManga = column;
+            } else if (label.equals("anime") || label.startsWith("anime ") ||
+                label.equals("anime sites") || label.equals("anime websites")) {
+                detectedAnime = column;
+            }
+        }
+        if (detectedManga >= 0 && detectedAnime >= 0) {
+            mangaColumn = detectedManga;
+            animeColumn = detectedAnime;
+            firstDataRow = 1;
+        }
+
+        for (int i = firstDataRow; i < rows.size(); i++) {
             List<String> row = rows.get(i);
-            String manga = row.size() > 0 ? row.get(0).trim() : "";
-            String anime = row.size() > 1 ? row.get(1).trim() : "";
-            Site m = parseSite(manga);
-            Site a = parseSite(anime);
-            if (m != null) mangaSites.add(m);
-            if (a != null) animeSites.add(a);
+            String manga = mangaColumn < row.size() ? row.get(mangaColumn).trim() : "";
+            String anime = animeColumn < row.size() ? row.get(animeColumn).trim() : "";
+            Site mangaSite = parseSite(manga);
+            Site animeSite = parseSite(anime);
+            if (mangaSite != null) mangaSites.add(mangaSite);
+            if (animeSite != null) animeSites.add(animeSite);
         }
     }
 
