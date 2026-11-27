@@ -70,6 +70,11 @@ public final class BrowserActivity extends Activity {
     private String currentScreen = "home";
     private boolean canGoBack;
     private boolean canGoForward;
+    private boolean webContentFullscreen;
+    private static final int LEGACY_FULLSCREEN_FLAGS =
+        View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+        View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
 
     private static final class Site {
         final String name;
@@ -104,6 +109,13 @@ public final class BrowserActivity extends Activity {
                 canGoForward = value;
             }
         });
+        session.setContentDelegate(new GeckoSession.ContentDelegate() {
+            @Override
+            public void onFullScreen(GeckoSession currentSession, boolean fullScreen) {
+                webContentFullscreen = fullScreen;
+                runOnUiThread(() -> applyVideoFullscreen(fullScreen));
+            }
+        });
         session.open(runtime);
         browser = new GeckoView(this);
         browser.setSession(session);
@@ -124,6 +136,34 @@ public final class BrowserActivity extends Activity {
             showHome();
         }
         loadCatalogue();
+    }
+
+    private void applyVideoFullscreen(boolean enabled) {
+        if (enabled) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController controller = getWindow().getInsetsController();
+                if (controller != null) {
+                    controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                }
+            } else {
+                getWindow().getDecorView().setSystemUiVisibility(LEGACY_FULLSCREEN_FLAGS);
+            }
+        } else {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController controller = getWindow().getInsetsController();
+                if (controller != null) controller.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+            } else {
+                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+            }
+            getWindow().getDecorView().requestApplyInsets();
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && webContentFullscreen) applyVideoFullscreen(true);
     }
 
     // Apply system insets once at the root: content never sits underneath the status or nav bars.
