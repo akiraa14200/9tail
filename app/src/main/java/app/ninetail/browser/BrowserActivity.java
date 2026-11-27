@@ -463,6 +463,7 @@ public final class BrowserActivity extends Activity {
             return false;
         });
         page.addView(bar);
+        browser.setSession(session);
         page.addView(browser, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout controls = row();
