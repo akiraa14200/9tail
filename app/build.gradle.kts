@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "app.ninetail.browser"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.ninetail.browser"
