@@ -6,7 +6,6 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
@@ -34,6 +33,7 @@ public final class BrowserActivity extends Activity {
     private GeckoView browser;
     private EditText address;
     private TextView status;
+    private boolean canGoBack;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -44,6 +44,12 @@ public final class BrowserActivity extends Activity {
 
         runtime = GeckoRuntime.create(this);
         session = new GeckoSession();
+        session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
+            @Override
+            public void onCanGoBack(GeckoSession currentSession, boolean value) {
+                canGoBack = value;
+            }
+        });
         session.open(runtime);
 
         LinearLayout root = new LinearLayout(this);
@@ -95,7 +101,7 @@ public final class BrowserActivity extends Activity {
         addControl(controls, "Forward", () -> safeNavigate(1));
         addControl(controls, "Home", this::goHome);
         addControl(controls, "Reload", () -> {
-            try { session.getNavigationController().reload(); } catch (Exception ignored) { }
+            if (session != null) session.reload();
         });
         addControl(controls, "New tab", () ->
             Toast.makeText(this, "Multiple tabs are coming in a later build.", Toast.LENGTH_SHORT).show()
@@ -158,11 +164,12 @@ public final class BrowserActivity extends Activity {
     }
 
     private void safeNavigate(int direction) {
-        try {
-            if (direction == 0) session.getNavigationController().goBack();
-            else session.getNavigationController().goForward();
-        } catch (Exception ignored) {
-            Toast.makeText(this, direction == 0 ? "No previous page" : "No next page", Toast.LENGTH_SHORT).show();
+        if (session == null) return;
+        if (direction == 0) {
+            if (canGoBack) session.goBack();
+            else Toast.makeText(this, "No previous page", Toast.LENGTH_SHORT).show();
+        } else {
+            session.goForward();
         }
     }
 
@@ -206,12 +213,10 @@ public final class BrowserActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        try {
-            if (session != null && session.getNavigationController().canGoBack()) {
-                session.getNavigationController().goBack();
-                return;
-            }
-        } catch (Exception ignored) { }
+        if (session != null && canGoBack) {
+            session.goBack();
+            return;
+        }
         super.onBackPressed();
     }
 
