@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
@@ -86,6 +87,9 @@ public final class BrowserActivity extends Activity {
     private boolean webContentFullscreen;
     private int previousRequestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private boolean fullscreenOrientationSaved;
+    private boolean musicPanelExpanded;
+    private float musicDownX, musicDownY, musicStartX, musicStartY;
+    private boolean musicDragging;
     private static final int LEGACY_FULLSCREEN_FLAGS =
         View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
         View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
@@ -295,6 +299,7 @@ public final class BrowserActivity extends Activity {
 
         scroll.addView(page);
         content.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        attachMusicBall();
     }
 
     private View categoryCard(String title, String description, String symbol, int accent, boolean manga) {
@@ -387,6 +392,7 @@ public final class BrowserActivity extends Activity {
         });
         scroll.addView(page);
         content.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        attachMusicBall();
     }
 
     private void renderSites(LinearLayout target, List<Site> sites, String query) {
@@ -501,6 +507,104 @@ public final class BrowserActivity extends Activity {
             rememberHistory(target);
             session.loadUri(target);
         }
+        attachMusicBall();
+    }
+
+
+    // Floating 9tail music launcher. The shell is present independently of the
+    // browser page; playback/search actions are wired in the next integration step.
+    private void attachMusicBall() {
+        if (content == null) return;
+        View oldBall = content.findViewWithTag("nine_tail_music_ball");
+        if (oldBall != null) content.removeView(oldBall);
+        View oldPanel = content.findViewWithTag("nine_tail_music_panel");
+        if (oldPanel != null) content.removeView(oldPanel);
+
+        TextView ball = text("♫", 25, TEXT, true);
+        ball.setTag("nine_tail_music_ball");
+        ball.setGravity(Gravity.CENTER);
+        ball.setElevation(dp(12));
+        ball.setBackground(round(Color.rgb(48, 91, 145), 30));
+        FrameLayout.LayoutParams ballParams = new FrameLayout.LayoutParams(dp(58), dp(58),
+            Gravity.BOTTOM | Gravity.END);
+        ballParams.setMargins(0, 0, dp(18), dp(24));
+        content.addView(ball, ballParams);
+
+        ball.setOnTouchListener((view, event) -> {
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    musicDownX = event.getRawX();
+                    musicDownY = event.getRawY();
+                    musicStartX = ballParams.rightMargin;
+                    musicStartY = ballParams.bottomMargin;
+                    musicDragging = false;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = musicDownX - event.getRawX();
+                    float dy = musicDownY - event.getRawY();
+                    if (Math.abs(dx) > dp(5) || Math.abs(dy) > dp(5)) musicDragging = true;
+                    if (musicDragging) {
+                        ballParams.rightMargin = Math.max(dp(4), (int) (musicStartX + dx));
+                        ballParams.bottomMargin = Math.max(dp(4), (int) (musicStartY + dy));
+                        ball.setLayoutParams(ballParams);
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    if (!musicDragging) toggleMusicPanel();
+                    return true;
+            }
+            return true;
+        });
+    }
+
+    private void toggleMusicPanel() {
+        View existing = content.findViewWithTag("nine_tail_music_panel");
+        if (existing != null) {
+            content.removeView(existing);
+            musicPanelExpanded = false;
+            return;
+        }
+        LinearLayout panel = column();
+        panel.setTag("nine_tail_music_panel");
+        panel.setPadding(dp(18), dp(16), dp(18), dp(16));
+        panel.setElevation(dp(16));
+        panel.setBackground(round(Color.rgb(24, 34, 51), 22));
+
+        LinearLayout header = row();
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(text("9tail Music", 18, TEXT, true),
+            new LinearLayout.LayoutParams(0, -2, 1));
+        Button close = smallButton("×");
+        close.setOnClickListener(v -> {
+            content.removeView(panel);
+            musicPanelExpanded = false;
+        });
+        header.addView(close, new LinearLayout.LayoutParams(dp(40), dp(38)));
+        panel.addView(header);
+
+        TextView description = text("Your music space is being connected to Velune.",
+            13, MUTED, false);
+        LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(-1, -2);
+        descriptionParams.topMargin = dp(12);
+        panel.addView(description, descriptionParams);
+
+        TextView status = text("Online playback · Search · Queue · Liked Songs · Playlists",
+            11, BLUE, true);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
+        statusParams.topMargin = dp(10);
+        panel.addView(status, statusParams);
+
+        TextView note = text("The floating launcher is ready. The Velune playback engine and music actions are not connected yet.",
+            11, MUTED, false);
+        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
+        noteParams.topMargin = dp(9);
+        panel.addView(note, noteParams);
+
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, -2,
+            Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        params.setMargins(dp(14), 0, dp(14), dp(94));
+        content.addView(panel, params);
+        musicPanelExpanded = true;
     }
 
     private void loadAddress() {
