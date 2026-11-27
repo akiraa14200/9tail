@@ -564,9 +564,10 @@ public final class BrowserActivity extends Activity {
             musicPanelExpanded = false;
             return;
         }
+
         LinearLayout panel = column();
         panel.setTag("nine_tail_music_panel");
-        panel.setPadding(dp(18), dp(16), dp(18), dp(16));
+        panel.setPadding(dp(16), dp(14), dp(16), dp(14));
         panel.setElevation(dp(16));
         panel.setBackground(round(Color.rgb(24, 34, 51), 22));
 
@@ -582,23 +583,102 @@ public final class BrowserActivity extends Activity {
         header.addView(close, new LinearLayout.LayoutParams(dp(40), dp(38)));
         panel.addView(header);
 
-        TextView description = text("Your music space is being connected to Velune.",
-            13, MUTED, false);
-        LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(-1, -2);
-        descriptionParams.topMargin = dp(12);
-        panel.addView(description, descriptionParams);
+        TextView subtitle = text("Online music discovery powered by the Velune-based search adapter.",
+            11, MUTED, false);
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
+        subtitleParams.topMargin = dp(5);
+        panel.addView(subtitle, subtitleParams);
 
-        TextView status = text("Online playback · Search · Queue · Liked Songs · Playlists",
-            11, BLUE, true);
+        LinearLayout searchRow = row();
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        EditText query = new EditText(this);
+        query.setSingleLine(true);
+        query.setTextSize(14);
+        query.setTextColor(TEXT);
+        query.setHintTextColor(MUTED);
+        query.setHint("Search songs, artists, albums");
+        query.setPadding(dp(13), 0, dp(13), 0);
+        query.setBackground(round(PANEL_ALT, 14));
+        query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        searchRow.addView(query, new LinearLayout.LayoutParams(0, dp(46), 1));
+        Button search = smallButton("Search");
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(dp(82), dp(42));
+        searchParams.leftMargin = dp(8);
+        searchRow.addView(search, searchParams);
+        LinearLayout.LayoutParams searchRowParams = new LinearLayout.LayoutParams(-1, -2);
+        searchRowParams.topMargin = dp(13);
+        panel.addView(searchRow, searchRowParams);
+
+        TextView status = text("Search YouTube Music's public catalogue.", 11, BLUE, false);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
         statusParams.topMargin = dp(10);
         panel.addView(status, statusParams);
 
-        TextView note = text("The floating launcher is ready. The Velune playback engine and music actions are not connected yet.",
-            11, MUTED, false);
-        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
-        noteParams.topMargin = dp(9);
-        panel.addView(note, noteParams);
+        LinearLayout results = column();
+        ScrollView resultScroll = new ScrollView(this);
+        resultScroll.setFillViewport(false);
+        resultScroll.addView(results);
+        LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(-1, dp(220));
+        resultParams.topMargin = dp(8);
+        panel.addView(resultScroll, resultParams);
+
+        Runnable runSearch = () -> {
+            String term = query.getText().toString().trim();
+            if (term.isEmpty()) {
+                status.setText("Enter a song, artist, or album.");
+                return;
+            }
+            hideKeyboard();
+            status.setText("Searching online…");
+            results.removeAllViews();
+            executor.execute(() -> {
+                try {
+                    List<VeluneMusicSearch.Item> found = VeluneMusicSearch.search(term);
+                    mainHandler.post(() -> {
+                        if (isFinishing() || panel.getParent() == null) return;
+                        results.removeAllViews();
+                        if (found.isEmpty()) {
+                            status.setText("No matching music found.");
+                            return;
+                        }
+                        status.setText(found.size() + " results · Tap to open the official music page");
+                        for (VeluneMusicSearch.Item item : found) {
+                            LinearLayout result = row();
+                            result.setGravity(Gravity.CENTER_VERTICAL);
+                            result.setPadding(dp(10), dp(9), dp(10), dp(9));
+                            result.setBackground(round(PANEL, 13));
+                            LinearLayout info = column();
+                            info.addView(text(item.title, 13, TEXT, true));
+                            String detail = item.kind + (item.subtitle.isEmpty() ? "" : " · " + item.subtitle);
+                            TextView meta = text(detail, 10, MUTED, false);
+                            LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-1, -2);
+                            metaParams.topMargin = dp(3);
+                            info.addView(meta, metaParams);
+                            result.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+                            TextView open = text("Open ›", 11, BLUE, true);
+                            result.addView(open);
+                            result.setOnClickListener(v -> showBrowser(item.openUrl()));
+                            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
+                            itemParams.bottomMargin = dp(6);
+                            results.addView(result, itemParams);
+                        }
+                    });
+                } catch (Exception error) {
+                    mainHandler.post(() -> {
+                        if (isFinishing() || panel.getParent() == null) return;
+                        status.setText("Search unavailable. Check your connection and try again.");
+                    });
+                }
+            });
+        };
+        search.setOnClickListener(v -> runSearch.run());
+        query.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_GO) {
+                runSearch.run();
+                return true;
+            }
+            return false;
+        });
 
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, -2,
             Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
