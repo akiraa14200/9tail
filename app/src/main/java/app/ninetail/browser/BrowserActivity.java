@@ -1,18 +1,27 @@
 package app.ninetail.browser;
 
 import android.app.Activity;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.net.Uri;
-import android.os.Bundle;
-import android.view.Gravity;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,27 +29,67 @@ import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public final class BrowserActivity extends Activity {
-    private static final int INK = Color.rgb(20, 20, 28);
-    private static final int SURFACE = Color.rgb(34, 35, 47);
-    private static final int ACCENT = Color.rgb(255, 174, 78);
+    private static final int BG = Color.rgb(13, 17, 27);
+    private static final int PANEL = Color.rgb(25, 32, 46);
+    private static final int PANEL_ALT = Color.rgb(35, 46, 65);
+    private static final int TEXT = Color.rgb(244, 247, 252);
+    private static final int MUTED = Color.rgb(157, 173, 196);
+    private static final int BLUE = Color.rgb(116, 169, 235);
+    private static final String PREFS = "nine_tail_catalogue";
+    private static final String CACHE_KEY = "csv";
+    private static final String SHEET_CSV =
+        "https://docs.google.com/spreadsheets/d/1VLCJE_YxSQlPbjQojaFTy1ZzrmpitetsAXDgTUpbHzs/export?format=csv";
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final List<Site> mangaSites = new ArrayList<>();
+    private final List<Site> animeSites = new ArrayList<>();
 
     private GeckoRuntime runtime;
     private GeckoSession session;
     private GeckoView browser;
     private EditText address;
-    private TextView status;
+    private FrameLayout content;
+    private LinearLayout root;
+    private TextView catalogueStatus;
+    private String activeCategory = "Manga";
     private boolean canGoBack;
+    private boolean canGoForward;
+
+    private static final class Site {
+        final String name;
+        final String url;
+        Site(String name, String url) {
+            this.name = name;
+            this.url = url;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(INK);
-        getWindow().setNavigationBarColor(INK);
-        getWindow().getDecorView().setSystemUiVisibility(0);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        if (Build.VERSION.SDK_INT >= 29) {
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+        }
 
         runtime = GeckoRuntime.create(this);
         session = new GeckoSession();
@@ -49,76 +98,289 @@ public final class BrowserActivity extends Activity {
             public void onCanGoBack(GeckoSession currentSession, boolean value) {
                 canGoBack = value;
             }
+            @Override
+            public void onCanGoForward(GeckoSession currentSession, boolean value) {
+                canGoForward = value;
+            }
         });
         session.open(runtime);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(INK);
-
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(10), dp(10), dp(10), dp(8));
-        top.setBackgroundColor(INK);
-
-        TextView brand = new TextView(this);
-        brand.setText("9tail");
-        brand.setTextColor(ACCENT);
-        brand.setTextSize(20);
-        brand.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        brand.setPadding(0, 0, dp(9), 0);
-        top.addView(brand, new LinearLayout.LayoutParams(-2, dp(46)));
-
-        address = new EditText(this);
-        address.setSingleLine(true);
-        address.setTextSize(14);
-        address.setTextColor(Color.WHITE);
-        address.setHintTextColor(Color.LTGRAY);
-        address.setHint("Search or enter address");
-        address.setPadding(dp(12), 0, dp(12), 0);
-        address.setBackground(roundBackground(SURFACE, 24));
-        address.setImeOptions(EditorInfo.IME_ACTION_GO);
-        top.addView(address, new LinearLayout.LayoutParams(0, dp(46), 1));
-
-        Button go = button("Go");
-        go.setOnClickListener(v -> loadAddress());
-        LinearLayout.LayoutParams goParams = new LinearLayout.LayoutParams(dp(54), dp(46));
-        goParams.leftMargin = dp(7);
-        top.addView(go, goParams);
-
-        root.addView(top);
-
         browser = new GeckoView(this);
         browser.setSession(session);
-        root.addView(browser, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        LinearLayout controls = new LinearLayout(this);
-        controls.setGravity(Gravity.CENTER);
-        controls.setPadding(dp(8), dp(7), dp(8), dp(7));
-        controls.setBackgroundColor(SURFACE);
-
-        addControl(controls, "Back", () -> safeNavigate(0));
-        addControl(controls, "Forward", () -> safeNavigate(1));
-        addControl(controls, "Home", this::goHome);
-        addControl(controls, "Reload", () -> {
-            if (session != null) session.reload();
-        });
-        addControl(controls, "New tab", () ->
-            Toast.makeText(this, "Multiple tabs are coming in a later build.", Toast.LENGTH_SHORT).show()
-        );
-        root.addView(controls);
-
-        status = new TextView(this);
-        status.setText("Firefox engine • GeckoView");
-        status.setTextColor(Color.LTGRAY);
-        status.setTextSize(10);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(0, dp(3), 0, dp(5));
-        status.setBackgroundColor(SURFACE);
-        root.addView(status);
-
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BG);
+        content = new FrameLayout(this);
+        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
+        applySafeInsets();
 
+        Intent intent = getIntent();
+        Uri incoming = intent == null ? null : intent.getData();
+        if (incoming != null && ("http".equals(incoming.getScheme()) || "https".equals(incoming.getScheme()))) {
+            showBrowser(incoming.toString());
+        } else {
+            showHome();
+        }
+        loadCatalogue();
+    }
+
+    // Apply system insets once at the root: content never sits underneath the status or nav bars.
+    private void applySafeInsets() {
+        if (Build.VERSION.SDK_INT < 30) return;
+        getWindow().getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(
+                WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars() | WindowInsets.Type.displayCutout()
+            );
+            android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+            int bottom = Math.max(bars.bottom, ime.bottom);
+            root.setPadding(bars.left, bars.top, bars.right, bottom);
+            return view.onApplyWindowInsets(insets);
+        });
+        getWindow().getDecorView().requestApplyInsets();
+    }
+
+    private void showHome() {
+        content.removeAllViews();
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout page = column();
+        page.setPadding(dp(20), dp(14), dp(20), dp(24));
+
+        LinearLayout header = row();
+        LinearLayout brandGroup = row();
+        TextView mark = text("狐", 21, BLUE, true);
+        mark.setGravity(Gravity.CENTER);
+        mark.setBackground(round(PANEL_ALT, 14));
+        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(42), dp(42));
+        brandGroup.addView(mark, markParams);
+        TextView brand = text("9tail", 23, TEXT, true);
+        LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(-2, dp(42));
+        brandParams.leftMargin = dp(11);
+        brandGroup.addView(brand, brandParams);
+        header.addView(brandGroup, new LinearLayout.LayoutParams(0, -2, 1));
+        Button refresh = smallButton("Refresh");
+        refresh.setOnClickListener(v -> loadCatalogue());
+        header.addView(refresh);
+        page.addView(header);
+
+        TextView eyebrow = text("YOUR ANIME & MANGA DESTINATION", 10, BLUE, true);
+        eyebrow.setLetterSpacing(0.12f);
+        LinearLayout.LayoutParams eyeParams = new LinearLayout.LayoutParams(-1, -2);
+        eyeParams.topMargin = dp(34);
+        page.addView(eyebrow, eyeParams);
+
+        TextView headline = text("Explore your world.", 29, TEXT, true);
+        LinearLayout.LayoutParams headParams = new LinearLayout.LayoutParams(-1, -2);
+        headParams.topMargin = dp(7);
+        page.addView(headline, headParams);
+        TextView subtitle = text("Pick a collection and visit your favourite sites.", 14, MUTED, false);
+        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, -2);
+        subParams.topMargin = dp(7);
+        page.addView(subtitle, subParams);
+
+        LinearLayout categories = row();
+        LinearLayout.LayoutParams catParams = new LinearLayout.LayoutParams(-1, dp(154));
+        catParams.topMargin = dp(25);
+        categories.addView(categoryCard("MANGA", "Read manga, manhwa\nand manhua", "冊", BLUE, true),
+            new LinearLayout.LayoutParams(0, -1, 1));
+        View spacer = new View(this);
+        categories.addView(spacer, new LinearLayout.LayoutParams(dp(12), 1));
+        categories.addView(categoryCard("ANIME", "Explore anime\nwebsites", "▶", Color.rgb(205, 157, 238), false),
+            new LinearLayout.LayoutParams(0, -1, 1));
+        page.addView(categories, catParams);
+
+        LinearLayout section = row();
+        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, -2);
+        sectionParams.topMargin = dp(30);
+        section.addView(text("Your websites", 18, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1));
+        section.addView(text("FROM YOUR SHEET", 9, MUTED, true));
+        page.addView(section, sectionParams);
+
+        catalogueStatus = text("Loading catalogue…", 12, MUTED, false);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
+        statusParams.topMargin = dp(10);
+        page.addView(catalogueStatus, statusParams);
+
+        page.addView(previewSection("Manga", mangaSites));
+        page.addView(previewSection("Anime", animeSites));
+        TextView footer = text("9TAIL  ·  BROWSE YOUR WAY", 10, MUTED, true);
+        footer.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
+        footerParams.topMargin = dp(28);
+        page.addView(footer, footerParams);
+
+        scroll.addView(page);
+        content.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private View categoryCard(String title, String description, String symbol, int accent, boolean manga) {
+        LinearLayout card = column();
+        card.setPadding(dp(15), dp(15), dp(13), dp(13));
+        card.setBackground(round(manga ? Color.rgb(31, 49, 73) : Color.rgb(54, 39, 68), 22));
+        TextView icon = text(symbol, 25, accent, true);
+        card.addView(icon);
+        TextView name = text(title, 14, TEXT, true);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, -2);
+        nameParams.topMargin = dp(12);
+        card.addView(name, nameParams);
+        TextView desc = text(description, 11, MUTED, false);
+        LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, -2);
+        descParams.topMargin = dp(5);
+        card.addView(desc, descParams);
+        card.setOnClickListener(v -> showCategory(manga ? "Manga" : "Anime"));
+        return card;
+    }
+
+    private View previewSection(String category, List<Site> sites) {
+        LinearLayout block = column();
+        LinearLayout.LayoutParams blockParams = new LinearLayout.LayoutParams(-1, -2);
+        blockParams.topMargin = dp(17);
+        TextView title = text(category, 14, TEXT, true);
+        block.addView(title);
+        if (sites.isEmpty()) {
+            TextView empty = text("Open " + category + " to view its website list.", 12, MUTED, false);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+            p.topMargin = dp(7);
+            block.addView(empty, p);
+        } else {
+            int count = Math.min(2, sites.size());
+            for (int i = 0; i < count; i++) block.addView(siteRow(sites.get(i)));
+        }
+        return block;
+    }
+
+    private void showCategory(String category) {
+        activeCategory = category;
+        content.removeAllViews();
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout page = column();
+        page.setPadding(dp(18), dp(14), dp(18), dp(24));
+
+        LinearLayout header = row();
+        Button back = smallButton("‹  Home");
+        back.setOnClickListener(v -> showHome());
+        header.addView(back);
+        TextView title = text(category, 21, TEXT, true);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, dp(42), 1);
+        titleParams.leftMargin = dp(12);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(title, titleParams);
+        page.addView(header);
+
+        TextView intro = text(category.equals("Manga")
+            ? "Choose a place to read manga, manhwa or manhua."
+            : "Choose a website to explore anime.", 13, MUTED, false);
+        LinearLayout.LayoutParams introParams = new LinearLayout.LayoutParams(-1, -2);
+        introParams.topMargin = dp(12);
+        page.addView(intro, introParams);
+
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setTextSize(14);
+        search.setTextColor(TEXT);
+        search.setHintTextColor(MUTED);
+        search.setHint("Search websites");
+        search.setPadding(dp(15), 0, dp(15), 0);
+        search.setBackground(round(PANEL, 15));
+        search.setCompoundDrawablePadding(dp(8));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(-1, dp(48));
+        searchParams.topMargin = dp(20);
+        page.addView(search, searchParams);
+
+        LinearLayout results = column();
+        LinearLayout.LayoutParams resultsParams = new LinearLayout.LayoutParams(-1, -2);
+        resultsParams.topMargin = dp(15);
+        page.addView(results, resultsParams);
+        List<Site> source = category.equals("Manga") ? mangaSites : animeSites;
+        renderSites(results, source, "");
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                renderSites(results, source, s.toString());
+            }
+            @Override public void afterTextChanged(android.text.Editable e) { }
+        });
+        scroll.addView(page);
+        content.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void renderSites(LinearLayout target, List<Site> sites, String query) {
+        target.removeAllViews();
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        int shown = 0;
+        for (Site site : new ArrayList<>(sites)) {
+            if (!site.name.toLowerCase(Locale.ROOT).contains(needle) &&
+                !site.url.toLowerCase(Locale.ROOT).contains(needle)) continue;
+            target.addView(siteRow(site));
+            shown++;
+        }
+        if (shown == 0) {
+            TextView empty = text(sites.isEmpty()
+                ? "No websites found in this column yet. Check that the sheet is shared for viewing."
+                : "No matching websites.", 13, MUTED, false);
+            empty.setPadding(dp(4), dp(14), dp(4), dp(14));
+            target.addView(empty);
+        }
+    }
+
+    private View siteRow(Site site) {
+        LinearLayout card = row();
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(13), dp(12));
+        card.setBackground(round(PANEL, 17));
+        TextView favicon = text(site.name.isEmpty() ? "W" : site.name.substring(0, 1).toUpperCase(Locale.ROOT),
+            16, BLUE, true);
+        favicon.setGravity(Gravity.CENTER);
+        favicon.setBackground(round(PANEL_ALT, 12));
+        card.addView(favicon, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        LinearLayout info = column();
+        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(0, -2, 1);
+        infoParams.leftMargin = dp(12);
+        TextView name = text(site.name, 14, TEXT, true);
+        TextView url = text(site.url, 10, MUTED, false);
+        url.setSingleLine(true);
+        url.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(name);
+        LinearLayout.LayoutParams urlParams = new LinearLayout.LayoutParams(-1, -2);
+        urlParams.topMargin = dp(3);
+        info.addView(url, urlParams);
+        card.addView(info, infoParams);
+        card.addView(text("↗", 19, BLUE, true));
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
+        cardParams.bottomMargin = dp(9);
+        card.setOnClickListener(v -> showBrowser(site.url));
+        card.setLayoutParams(cardParams);
+        return card;
+    }
+
+    private void showBrowser(String initialUrl) {
+        content.removeAllViews();
+        LinearLayout page = column();
+        LinearLayout bar = row();
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(10), dp(8), dp(10), dp(8));
+        bar.setBackgroundColor(BG);
+        Button home = smallButton("⌂");
+        home.setOnClickListener(v -> showHome());
+        bar.addView(home, new LinearLayout.LayoutParams(dp(45), dp(44)));
+        address = new EditText(this);
+        address.setSingleLine(true);
+        address.setTextSize(13);
+        address.setTextColor(TEXT);
+        address.setHintTextColor(MUTED);
+        address.setHint("Search or enter address");
+        address.setPadding(dp(12), 0, dp(12), 0);
+        address.setBackground(round(PANEL, 15));
+        address.setImeOptions(EditorInfo.IME_ACTION_GO);
+        LinearLayout.LayoutParams addressParams = new LinearLayout.LayoutParams(0, dp(44), 1);
+        addressParams.leftMargin = dp(8);
+        bar.addView(address, addressParams);
+        Button go = smallButton("Go");
+        LinearLayout.LayoutParams goParams = new LinearLayout.LayoutParams(dp(48), dp(44));
+        goParams.leftMargin = dp(7);
+        bar.addView(go, goParams);
+        go.setOnClickListener(v -> loadAddress());
         address.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
                 loadAddress();
@@ -126,85 +388,234 @@ public final class BrowserActivity extends Activity {
             }
             return false;
         });
+        page.addView(bar);
+        page.addView(browser, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        Intent intent = getIntent();
-        Uri incoming = intent == null ? null : intent.getData();
-        if (incoming != null && ("http".equals(incoming.getScheme()) || "https".equals(incoming.getScheme()))) {
-            address.setText(incoming.toString());
-            session.loadUri(incoming.toString());
-        } else {
-            goHome();
-        }
+        LinearLayout controls = row();
+        controls.setGravity(Gravity.CENTER);
+        controls.setPadding(dp(8), dp(7), dp(8), dp(7));
+        controls.setBackgroundColor(PANEL);
+        addControl(controls, "Back", () -> { if (canGoBack) session.goBack(); });
+        addControl(controls, "Forward", () -> { if (canGoForward) session.goForward(); });
+        addControl(controls, "Home", this::showHome);
+        addControl(controls, "Reload", () -> session.reload());
+        page.addView(controls);
+        content.addView(page, new FrameLayout.LayoutParams(-1, -1));
+
+        String target = normalizeUrl(initialUrl);
+        address.setText(target);
+        session.loadUri(target);
     }
 
     private void loadAddress() {
-        String text = address.getText().toString().trim();
-        if (text.isEmpty()) return;
-        String target;
-        if (text.matches("(?i)^https?://.*")) {
-            target = text;
-        } else if (text.matches("(?i)^[a-z0-9.-]+\\.[a-z]{2,}([/:?#].*)?$")) {
-            target = "https://" + text;
-        } else {
-            try {
-                target = "https://www.google.com/search?q=" +
-                    URLEncoder.encode(text, StandardCharsets.UTF_8.name());
-            } catch (Exception e) {
-                target = "https://www.google.com/";
-            }
-        }
+        if (address == null) return;
+        String target = normalizeUrl(address.getText().toString());
+        if (target.isEmpty()) return;
         address.setText(target);
         hideKeyboard();
         session.loadUri(target);
     }
 
-    private void goHome() {
-        address.setText("");
-        session.loadUri("https://www.google.com/");
+    private String normalizeUrl(String value) {
+        String input = value == null ? "" : value.trim();
+        if (input.isEmpty()) return "";
+        if (input.matches("(?i)^https?://.*")) return input;
+        if (input.matches("(?i)^[a-z0-9.-]+\\.[a-z]{2,}([/:?#].*)?$")) return "https://" + input;
+        try {
+            return "https://www.google.com/search?q=" +
+                URLEncoder.encode(input, StandardCharsets.UTF_8.name());
+        } catch (Exception e) {
+            return "https://www.google.com/";
+        }
     }
 
-    private void safeNavigate(int direction) {
-        if (session == null) return;
-        if (direction == 0) {
-            if (canGoBack) session.goBack();
-            else Toast.makeText(this, "No previous page", Toast.LENGTH_SHORT).show();
-        } else {
-            session.goForward();
+    private void loadCatalogue() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String cached = prefs.getString(CACHE_KEY, "");
+        if (!cached.isEmpty()) {
+            parseCatalogue(cached);
+            refreshVisibleCatalogue();
         }
+        executor.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(SHEET_CSV).openConnection();
+                connection.setConnectTimeout(12000);
+                connection.setReadTimeout(12000);
+                connection.setRequestMethod("GET");
+                connection.setRequestProperty("User-Agent", "9tail-Android");
+                int code = connection.getResponseCode();
+                if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+                StringBuilder csv = new StringBuilder();
+                try (InputStream stream = connection.getInputStream();
+                     BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) csv.append(line).append('\n');
+                }
+                String data = csv.toString();
+                if (data.trim().isEmpty() || data.toLowerCase(Locale.ROOT).contains("<!doctype html")) {
+                    throw new Exception("The sheet did not return CSV data.");
+                }
+                prefs.edit().putString(CACHE_KEY, data).apply();
+                mainHandler.post(() -> {
+                    parseCatalogue(data);
+                    refreshVisibleCatalogue();
+                });
+            } catch (Exception error) {
+                mainHandler.post(() -> {
+                    if (catalogueStatus != null && mangaSites.isEmpty() && animeSites.isEmpty()) {
+                        catalogueStatus.setText("Catalogue unavailable. Make the Google Sheet viewable by link, then tap Refresh.");
+                    }
+                    if (content.getChildCount() == 0) showHome();
+                });
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        });
+    }
+
+    private void parseCatalogue(String csv) {
+        mangaSites.clear();
+        animeSites.clear();
+        List<List<String>> rows = parseCsv(csv);
+        if (rows.isEmpty()) return;
+        int start = 0;
+        List<String> first = rows.get(0);
+        if (first.size() >= 2 && first.get(0).trim().equalsIgnoreCase("Manga") &&
+            first.get(1).trim().equalsIgnoreCase("Anime")) start = 1;
+        for (int i = start; i < rows.size(); i++) {
+            List<String> row = rows.get(i);
+            String manga = row.size() > 0 ? row.get(0).trim() : "";
+            String anime = row.size() > 1 ? row.get(1).trim() : "";
+            Site m = parseSite(manga);
+            Site a = parseSite(anime);
+            if (m != null) mangaSites.add(m);
+            if (a != null) animeSites.add(a);
+        }
+    }
+
+    private Site parseSite(String cell) {
+        if (cell == null || cell.trim().isEmpty()) return null;
+        String value = cell.trim();
+        String name = "";
+        String url = "";
+        int separator = value.indexOf('|');
+        if (separator < 0) separator = value.indexOf(" - ");
+        if (separator > 0) {
+            int width = value.startsWith("|", separator) ? 1 : (value.startsWith(" - ", separator) ? 3 : 1);
+            name = value.substring(0, separator).trim();
+            url = value.substring(separator + width).trim();
+        } else {
+            url = value;
+        }
+        if (!url.matches("(?i)^https?://\\S+")) return null;
+        if (name.isEmpty()) {
+            try {
+                String host = Uri.parse(url).getHost();
+                name = host == null ? url : host.replaceFirst("^www\\.", "");
+            } catch (Exception ignored) { name = url; }
+        }
+        return new Site(name, url);
+    }
+
+    private List<List<String>> parseCsv(String csv) {
+        List<List<String>> rows = new ArrayList<>();
+        List<String> row = new ArrayList<>();
+        StringBuilder cell = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < csv.length(); i++) {
+            char c = csv.charAt(i);
+            if (c == '"') {
+                if (quoted && i + 1 < csv.length() && csv.charAt(i + 1) == '"') {
+                    cell.append('"'); i++;
+                } else quoted = !quoted;
+            } else if (c == ',' && !quoted) {
+                row.add(cell.toString()); cell.setLength(0);
+            } else if ((c == '\n' || c == '\r') && !quoted) {
+                if (c == '\r' && i + 1 < csv.length() && csv.charAt(i + 1) == '\n') i++;
+                row.add(cell.toString()); cell.setLength(0);
+                if (!(row.size() == 1 && row.get(0).isEmpty())) rows.add(row);
+                row = new ArrayList<>();
+            } else cell.append(c);
+        }
+        if (cell.length() > 0 || !row.isEmpty()) {
+            row.add(cell.toString());
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private void refreshVisibleCatalogue() {
+        if (catalogueStatus != null) {
+            int total = mangaSites.size() + animeSites.size();
+            catalogueStatus.setText(total == 0
+                ? "No valid website links found. Use cells formatted as Site name | https://example.com."
+                : total + " websites available · Synced from Google Sheets");
+        }
+        if (content != null && content.getChildCount() > 0) {
+            View current = content.getChildAt(0);
+            if (current instanceof ScrollView && activeCategory != null &&
+                (activeCategory.equals("Manga") || activeCategory.equals("Anime"))) {
+                // Keep the current screen stable; category lists refresh when reopened.
+            }
+        }
+        if (catalogueStatus != null && content.getChildCount() > 0) showHome();
     }
 
     private void hideKeyboard() {
         try {
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) imm.hideSoftInputFromWindow(address.getWindowToken(), 0);
-            address.clearFocus();
+            if (imm != null && address != null) imm.hideSoftInputFromWindow(address.getWindowToken(), 0);
+            if (address != null) address.clearFocus();
         } catch (Exception ignored) { }
     }
 
     private void addControl(LinearLayout parent, String label, Runnable action) {
-        Button b = button(label);
-        b.setTextSize(11);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(42), 1);
-        p.setMargins(dp(2), 0, dp(2), 0);
-        parent.addView(b, p);
-        b.setOnClickListener(v -> action.run());
+        Button button = smallButton(label);
+        button.setTextSize(11);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(42), 1);
+        params.setMargins(dp(3), 0, dp(3), 0);
+        parent.addView(button, params);
+        button.setOnClickListener(v -> action.run());
     }
 
-    private Button button(String label) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setTextColor(Color.WHITE);
-        b.setAllCaps(false);
-        b.setPadding(dp(3), 0, dp(3), 0);
-        b.setBackground(roundBackground(Color.rgb(72, 58, 112), 14));
-        return b;
+    private Button smallButton(String label) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextColor(TEXT);
+        button.setTextSize(12);
+        button.setAllCaps(false);
+        button.setPadding(dp(5), 0, dp(5), 0);
+        button.setBackground(round(PANEL_ALT, 14));
+        return button;
     }
 
-    private android.graphics.drawable.GradientDrawable roundBackground(int color, int radius) {
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(radius));
-        return d;
+    private LinearLayout column() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        return layout;
+    }
+
+    private LinearLayout row() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.HORIZONTAL);
+        return layout;
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
+
+    private GradientDrawable round(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        return drawable;
     }
 
     private int dp(int value) {
@@ -213,8 +624,14 @@ public final class BrowserActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (session != null && canGoBack) {
-            session.goBack();
+        if (content != null && browser != null && browser.getParent() != null) {
+            if (canGoBack) session.goBack();
+            else showHome();
+            return;
+        }
+        if (activeCategory != null && (activeCategory.equals("Manga") || activeCategory.equals("Anime"))) {
+            showHome();
+            activeCategory = "";
             return;
         }
         super.onBackPressed();
@@ -222,13 +639,12 @@ public final class BrowserActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        executor.shutdownNow();
         if (session != null) {
             session.close();
             session = null;
         }
-        if (runtime != null) {
-            runtime = null;
-        }
+        runtime = null;
         super.onDestroy();
     }
 }
