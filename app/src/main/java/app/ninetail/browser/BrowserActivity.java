@@ -67,6 +67,7 @@ public final class BrowserActivity extends Activity {
     private LinearLayout root;
     private TextView catalogueStatus;
     private String activeCategory = "Manga";
+    private String currentScreen = "home";
     private boolean canGoBack;
     private boolean canGoForward;
 
@@ -135,12 +136,13 @@ public final class BrowserActivity extends Activity {
             android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
             int bottom = Math.max(bars.bottom, ime.bottom);
             root.setPadding(bars.left, bars.top, bars.right, bottom);
-            return view.onApplyWindowInsets(insets);
+            return insets;
         });
         getWindow().getDecorView().requestApplyInsets();
     }
 
     private void showHome() {
+        currentScreen = "home";
         content.removeAllViews();
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -251,6 +253,7 @@ public final class BrowserActivity extends Activity {
     }
 
     private void showCategory(String category) {
+        currentScreen = "category";
         activeCategory = category;
         content.removeAllViews();
         ScrollView scroll = new ScrollView(this);
@@ -355,6 +358,7 @@ public final class BrowserActivity extends Activity {
     }
 
     private void showBrowser(String initialUrl) {
+        currentScreen = "browser";
         content.removeAllViews();
         LinearLayout page = column();
         LinearLayout bar = row();
@@ -552,14 +556,11 @@ public final class BrowserActivity extends Activity {
                 ? "No valid website links found. Use cells formatted as Site name | https://example.com."
                 : total + " websites available · Synced from Google Sheets");
         }
-        if (content != null && content.getChildCount() > 0) {
-            View current = content.getChildAt(0);
-            if (current instanceof ScrollView && activeCategory != null &&
-                (activeCategory.equals("Manga") || activeCategory.equals("Anime"))) {
-                // Keep the current screen stable; category lists refresh when reopened.
-            }
+        if ("home".equals(currentScreen)) {
+            showHome();
+        } else if ("category".equals(currentScreen)) {
+            showCategory(activeCategory);
         }
-        if (catalogueStatus != null && content.getChildCount() > 0) showHome();
     }
 
     private void hideKeyboard() {
