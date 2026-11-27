@@ -734,7 +734,10 @@ public final class BrowserActivity extends Activity {
         session = tab.session;
         canGoBack = false;
         canGoForward = false;
-        showBrowser(tab.url.equals("about:blank") ? "https://www.google.com/" : tab.url, false);
+        boolean isBlank = "about:blank".equals(tab.url);
+        String target = isBlank ? "https://www.google.com/" : tab.url;
+        if (isBlank) tab.url = target;
+        showBrowser(target, isBlank);
     }
 
     private void closeCurrentTab() {
