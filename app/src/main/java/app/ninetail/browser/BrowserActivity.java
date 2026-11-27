@@ -95,7 +95,7 @@ public final class BrowserActivity extends Activity {
         addControl(controls, "Forward", () -> safeNavigate(1));
         addControl(controls, "Home", this::goHome);
         addControl(controls, "Reload", () -> {
-            try { session.reload(); } catch (Exception ignored) { }
+            try { session.getNavigationController().reload(); } catch (Exception ignored) { }
         });
         addControl(controls, "New tab", () ->
             Toast.makeText(this, "Multiple tabs are coming in a later build.", Toast.LENGTH_SHORT).show()
