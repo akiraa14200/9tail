@@ -85,6 +85,7 @@ public final class BrowserActivity extends Activity {
     private boolean canGoForward;
     private boolean webContentFullscreen;
     private int previousRequestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+    private boolean fullscreenOrientationSaved;
     private static final int LEGACY_FULLSCREEN_FLAGS =
         View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
         View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
@@ -138,7 +139,10 @@ public final class BrowserActivity extends Activity {
 
     private void applyVideoFullscreen(boolean enabled) {
         if (enabled) {
-            if (!webContentFullscreen) previousRequestedOrientation = getRequestedOrientation();
+            if (!fullscreenOrientationSaved) {
+                previousRequestedOrientation = getRequestedOrientation();
+                fullscreenOrientationSaved = true;
+            }
             setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             if (Build.VERSION.SDK_INT >= 30) {
                 android.view.WindowInsetsController controller = getWindow().getInsetsController();
@@ -150,7 +154,10 @@ public final class BrowserActivity extends Activity {
                 getWindow().getDecorView().setSystemUiVisibility(LEGACY_FULLSCREEN_FLAGS);
             }
         } else {
-            setRequestedOrientation(previousRequestedOrientation);
+            if (fullscreenOrientationSaved) {
+                setRequestedOrientation(previousRequestedOrientation);
+                fullscreenOrientationSaved = false;
+            }
             if (Build.VERSION.SDK_INT >= 30) {
                 android.view.WindowInsetsController controller = getWindow().getInsetsController();
                 if (controller != null) controller.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
