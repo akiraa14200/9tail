@@ -1,6 +1,7 @@
 package app.ninetail.browser;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -25,6 +26,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
@@ -51,6 +54,8 @@ public final class BrowserActivity extends Activity {
     private static final int BLUE = Color.rgb(116, 169, 235);
     private static final String PREFS = "nine_tail_catalogue";
     private static final String CACHE_KEY = "csv";
+    private static final String BOOKMARKS_KEY = "bookmarks_v1";
+    private static final String HISTORY_KEY = "history_v1";
     private static final String SHEET_CSV =
         "https://docs.google.com/spreadsheets/d/1VLCJE_YxSQlPbjQojaFTy1ZzrmpitetsAXDgTUpbHzs/gviz/tq?tqx=out:csv&sheet=Sheet2";
 
@@ -206,6 +211,19 @@ public final class BrowserActivity extends Activity {
         header.addView(refresh);
         page.addView(header);
 
+        LinearLayout quickActions = row();
+        LinearLayout.LayoutParams quickParams = new LinearLayout.LayoutParams(-1, dp(44));
+        quickParams.topMargin = dp(18);
+        Button bookmarksButton = smallButton("☆  Bookmarks");
+        bookmarksButton.setOnClickListener(v -> showSavedItems("Bookmarks"));
+        quickActions.addView(bookmarksButton, new LinearLayout.LayoutParams(0, -1, 1));
+        View quickGap = new View(this);
+        quickActions.addView(quickGap, new LinearLayout.LayoutParams(dp(9), 1));
+        Button historyButton = smallButton("◷  History");
+        historyButton.setOnClickListener(v -> showSavedItems("History"));
+        quickActions.addView(historyButton, new LinearLayout.LayoutParams(0, -1, 1));
+        page.addView(quickActions, quickParams);
+
         TextView eyebrow = text("YOUR ANIME & MANGA DESTINATION", 10, BLUE, true);
         eyebrow.setLetterSpacing(0.12f);
         LinearLayout.LayoutParams eyeParams = new LinearLayout.LayoutParams(-1, -2);
@@ -220,6 +238,26 @@ public final class BrowserActivity extends Activity {
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, -2);
         subParams.topMargin = dp(7);
         page.addView(subtitle, subParams);
+
+        EditText homeSearch = new EditText(this);
+        homeSearch.setSingleLine(true);
+        homeSearch.setTextSize(14);
+        homeSearch.setTextColor(TEXT);
+        homeSearch.setHintTextColor(MUTED);
+        homeSearch.setHint("Search the web or enter an address");
+        homeSearch.setPadding(dp(15), 0, dp(15), 0);
+        homeSearch.setBackground(round(PANEL, 16));
+        homeSearch.setImeOptions(EditorInfo.IME_ACTION_GO);
+        LinearLayout.LayoutParams homeSearchParams = new LinearLayout.LayoutParams(-1, dp(50));
+        homeSearchParams.topMargin = dp(20);
+        page.addView(homeSearch, homeSearchParams);
+        homeSearch.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+                showBrowser(normalizeUrl(homeSearch.getText().toString()));
+                return true;
+            }
+            return false;
+        });
 
         LinearLayout categories = row();
         LinearLayout.LayoutParams catParams = new LinearLayout.LayoutParams(-1, dp(154));
@@ -443,11 +481,13 @@ public final class BrowserActivity extends Activity {
         addControl(controls, "Forward", () -> { if (canGoForward) session.goForward(); });
         addControl(controls, "Home", this::showHome);
         addControl(controls, "Reload", () -> session.reload());
+        addControl(controls, "Save", this::saveCurrentBookmark);
         page.addView(controls);
         content.addView(page, new FrameLayout.LayoutParams(-1, -1));
 
         String target = normalizeUrl(initialUrl);
         address.setText(target);
+        rememberHistory(target);
         session.loadUri(target);
     }
 
@@ -457,6 +497,7 @@ public final class BrowserActivity extends Activity {
         if (target.isEmpty()) return;
         address.setText(target);
         hideKeyboard();
+        rememberHistory(target);
         session.loadUri(target);
     }
 
@@ -603,6 +644,111 @@ public final class BrowserActivity extends Activity {
         }
     }
 
+
+    private JSONArray readSaved(String key) {
+        try {
+            String raw = getSharedPreferences(PREFS, MODE_PRIVATE).getString(key, "[]");
+            return new JSONArray(raw);
+        } catch (Exception ignored) {
+            return new JSONArray();
+        }
+    }
+
+    private void writeSaved(String key, JSONArray data) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(key, data.toString()).apply();
+    }
+
+    private void rememberHistory(String url) {
+        if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return;
+        JSONArray old = readSaved(HISTORY_KEY);
+        JSONArray next = new JSONArray();
+        try {
+            for (int i = 0; i < old.length() && i < 49; i++) {
+                JSONObject item = old.getJSONObject(i);
+                if (!url.equals(item.optString("url"))) next.put(item);
+            }
+            JSONObject current = new JSONObject();
+            current.put("name", Uri.parse(url).getHost() == null ? url : Uri.parse(url).getHost());
+            current.put("url", url);
+            next.put(0, current);
+            writeSaved(HISTORY_KEY, next);
+        } catch (Exception ignored) { }
+    }
+
+    private void saveCurrentBookmark() {
+        String url = address == null ? "" : address.getText().toString().trim();
+        if (url.isEmpty()) return;
+        JSONArray old = readSaved(BOOKMARKS_KEY);
+        try {
+            for (int i = 0; i < old.length(); i++) {
+                if (url.equals(old.getJSONObject(i).optString("url"))) {
+                    Toast.makeText(this, "Already bookmarked", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            }
+            JSONObject item = new JSONObject();
+            item.put("name", Uri.parse(url).getHost() == null ? url : Uri.parse(url).getHost());
+            item.put("url", url);
+            old.put(item);
+            writeSaved(BOOKMARKS_KEY, old);
+            Toast.makeText(this, "Bookmark saved", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Couldn't save bookmark", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showSavedItems(String type) {
+        boolean bookmarks = "Bookmarks".equals(type);
+        JSONArray items = readSaved(bookmarks ? BOOKMARKS_KEY : HISTORY_KEY);
+        content.removeAllViews();
+        currentScreen = bookmarks ? "bookmarks" : "history";
+        LinearLayout page = column();
+        page.setPadding(dp(18), dp(14), dp(18), dp(24));
+        LinearLayout header = row();
+        Button back = smallButton("‹  Home");
+        back.setOnClickListener(v -> showHome());
+        header.addView(back);
+        TextView title = text(type, 21, TEXT, true);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, dp(42), 1);
+        titleParams.leftMargin = dp(12);
+        header.addView(title, titleParams);
+        page.addView(header);
+        if (items.length() == 0) {
+            TextView empty = text(bookmarks ? "Pages you save will appear here." : "Pages you visit will appear here.", 13, MUTED, false);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+            p.topMargin = dp(22);
+            page.addView(empty, p);
+        } else {
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject item = items.optJSONObject(i);
+                if (item == null) continue;
+                String name = item.optString("name", "Website");
+                String url = item.optString("url", "");
+                if (url.isEmpty()) continue;
+                Site site = new Site(name, url);
+                page.addView(siteRow(site));
+            }
+        }
+        if (bookmarks && items.length() > 0) {
+            Button clear = smallButton("Clear bookmarks");
+            clear.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Clear bookmarks?")
+                .setMessage("This removes all saved bookmarks from this device.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Clear", (dialog, which) -> {
+                    writeSaved(BOOKMARKS_KEY, new JSONArray());
+                    showSavedItems("Bookmarks");
+                }).show());
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(44));
+            p.topMargin = dp(12);
+            page.addView(clear, p);
+        }
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(page);
+        content.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+    }
+
     private void hideKeyboard() {
         try {
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -670,7 +816,7 @@ public final class BrowserActivity extends Activity {
             else showHome();
             return;
         }
-        if (activeCategory != null && (activeCategory.equals("Manga") || activeCategory.equals("Anime"))) {
+        if ("category".equals(currentScreen) && activeCategory != null && (activeCategory.equals("Manga") || activeCategory.equals("Anime"))) {
             showHome();
             activeCategory = "";
             return;
