@@ -63,6 +63,14 @@ public final class BrowserActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<Site> mangaSites = new ArrayList<>();
     private final List<Site> animeSites = new ArrayList<>();
+    private final List<BrowserTab> tabs = new ArrayList<>();
+
+    private static final class BrowserTab {
+        final GeckoSession session;
+        String url = "about:blank";
+        BrowserTab(GeckoSession session) { this.session = session; }
+    }
+    private BrowserTab activeTab;
 
     private GeckoRuntime runtime;
     private GeckoSession session;
@@ -103,25 +111,9 @@ public final class BrowserActivity extends Activity {
         }
 
         runtime = GeckoRuntime.create(this);
-        session = new GeckoSession();
-        session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
-            @Override
-            public void onCanGoBack(GeckoSession currentSession, boolean value) {
-                canGoBack = value;
-            }
-            @Override
-            public void onCanGoForward(GeckoSession currentSession, boolean value) {
-                canGoForward = value;
-            }
-        });
-        session.setContentDelegate(new GeckoSession.ContentDelegate() {
-            @Override
-            public void onFullScreen(GeckoSession currentSession, boolean fullScreen) {
-                webContentFullscreen = fullScreen;
-                runOnUiThread(() -> applyVideoFullscreen(fullScreen));
-            }
-        });
-        session.open(runtime);
+        activeTab = createTab();
+        tabs.add(activeTab);
+        session = activeTab.session;
         browser = new GeckoView(this);
         browser.setSession(session);
 
@@ -482,11 +474,13 @@ public final class BrowserActivity extends Activity {
         addControl(controls, "Home", this::showHome);
         addControl(controls, "Reload", () -> session.reload());
         addControl(controls, "Save", this::saveCurrentBookmark);
+        addControl(controls, "Tabs " + tabs.size(), this::showTabsDialog);
         page.addView(controls);
         content.addView(page, new FrameLayout.LayoutParams(-1, -1));
 
         String target = normalizeUrl(initialUrl);
         address.setText(target);
+        if (activeTab != null) activeTab.url = target;
         rememberHistory(target);
         session.loadUri(target);
     }
@@ -644,6 +638,86 @@ public final class BrowserActivity extends Activity {
         }
     }
 
+
+
+    private BrowserTab createTab() {
+        GeckoSession newSession = new GeckoSession();
+        newSession.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
+            @Override
+            public void onCanGoBack(GeckoSession currentSession, boolean value) {
+                if (currentSession == session) canGoBack = value;
+            }
+            @Override
+            public void onCanGoForward(GeckoSession currentSession, boolean value) {
+                if (currentSession == session) canGoForward = value;
+            }
+        });
+        newSession.setContentDelegate(new GeckoSession.ContentDelegate() {
+            @Override
+            public void onFullScreen(GeckoSession currentSession, boolean fullScreen) {
+                if (currentSession == session) {
+                    webContentFullscreen = fullScreen;
+                    runOnUiThread(() -> applyVideoFullscreen(fullScreen));
+                }
+            }
+        });
+        newSession.open(runtime);
+        return new BrowserTab(newSession);
+    }
+
+    private void showTabsDialog() {
+        if (tabs.isEmpty()) {
+            activeTab = createTab();
+            tabs.add(activeTab);
+            session = activeTab.session;
+        }
+        String[] labels = new String[tabs.size()];
+        for (int i = 0; i < tabs.size(); i++) {
+            BrowserTab tab = tabs.get(i);
+            String host = Uri.parse(tab.url).getHost();
+            labels[i] = (i + 1) + ". " + (host == null ? "New tab" : host);
+        }
+        new AlertDialog.Builder(this)
+            .setTitle("Open tabs (" + tabs.size() + ")")
+            .setItems(labels, (dialog, which) -> switchToTab(tabs.get(which)))
+            .setNeutralButton("Close current", (dialog, which) -> closeCurrentTab())
+            .setPositiveButton("New tab", (dialog, which) -> {
+                activeTab = createTab();
+                tabs.add(activeTab);
+                session = activeTab.session;
+                canGoBack = false;
+                canGoForward = false;
+                showHome();
+            })
+            .setNegativeButton("Done", null)
+            .show();
+    }
+
+    private void switchToTab(BrowserTab tab) {
+        if (tab == null) return;
+        activeTab = tab;
+        session = tab.session;
+        canGoBack = false;
+        canGoForward = false;
+        showBrowser(tab.url.equals("about:blank") ? "https://www.google.com/" : tab.url);
+    }
+
+    private void closeCurrentTab() {
+        if (activeTab == null) return;
+        BrowserTab closing = activeTab;
+        tabs.remove(closing);
+        closing.session.close();
+        if (tabs.isEmpty()) {
+            activeTab = createTab();
+            tabs.add(activeTab);
+        } else {
+            activeTab = tabs.get(tabs.size() - 1);
+        }
+        session = activeTab.session;
+        canGoBack = false;
+        canGoForward = false;
+        showHome();
+    }
 
     private JSONArray readSaved(String key) {
         try {
@@ -811,9 +885,18 @@ public final class BrowserActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (webContentFullscreen) {
+            applyVideoFullscreen(false);
+            webContentFullscreen = false;
+            return;
+        }
         if (content != null && browser != null && browser.getParent() != null) {
             if (canGoBack) session.goBack();
             else showHome();
+            return;
+        }
+        if ("bookmarks".equals(currentScreen) || "history".equals(currentScreen)) {
+            showHome();
             return;
         }
         if ("category".equals(currentScreen) && activeCategory != null && (activeCategory.equals("Manga") || activeCategory.equals("Anime"))) {
@@ -827,10 +910,10 @@ public final class BrowserActivity extends Activity {
     @Override
     protected void onDestroy() {
         executor.shutdownNow();
-        if (session != null) {
-            session.close();
-            session = null;
-        }
+        for (BrowserTab tab : new ArrayList<>(tabs)) tab.session.close();
+        tabs.clear();
+        session = null;
+        activeTab = null;
         runtime = null;
         super.onDestroy();
     }
