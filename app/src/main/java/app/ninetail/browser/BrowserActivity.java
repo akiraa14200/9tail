@@ -84,6 +84,7 @@ public final class BrowserActivity extends Activity {
     private boolean canGoBack;
     private boolean canGoForward;
     private boolean webContentFullscreen;
+    private int previousRequestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private static final int LEGACY_FULLSCREEN_FLAGS =
         View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
         View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
@@ -137,6 +138,8 @@ public final class BrowserActivity extends Activity {
 
     private void applyVideoFullscreen(boolean enabled) {
         if (enabled) {
+            if (!webContentFullscreen) previousRequestedOrientation = getRequestedOrientation();
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             if (Build.VERSION.SDK_INT >= 30) {
                 android.view.WindowInsetsController controller = getWindow().getInsetsController();
                 if (controller != null) {
@@ -147,6 +150,7 @@ public final class BrowserActivity extends Activity {
                 getWindow().getDecorView().setSystemUiVisibility(LEGACY_FULLSCREEN_FLAGS);
             }
         } else {
+            setRequestedOrientation(previousRequestedOrientation);
             if (Build.VERSION.SDK_INT >= 30) {
                 android.view.WindowInsetsController controller = getWindow().getInsetsController();
                 if (controller != null) controller.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
@@ -428,6 +432,10 @@ public final class BrowserActivity extends Activity {
     }
 
     private void showBrowser(String initialUrl) {
+        showBrowser(initialUrl, true);
+    }
+
+    private void showBrowser(String initialUrl, boolean loadTarget) {
         currentScreen = "browser";
         content.removeAllViews();
         LinearLayout page = column();
@@ -481,9 +489,11 @@ public final class BrowserActivity extends Activity {
 
         String target = normalizeUrl(initialUrl);
         address.setText(target);
-        if (activeTab != null) activeTab.url = target;
-        rememberHistory(target);
-        session.loadUri(target);
+        if (loadTarget) {
+            if (activeTab != null) activeTab.url = target;
+            rememberHistory(target);
+            session.loadUri(target);
+        }
     }
 
     private void loadAddress() {
@@ -700,7 +710,7 @@ public final class BrowserActivity extends Activity {
         session = tab.session;
         canGoBack = false;
         canGoForward = false;
-        showBrowser(tab.url.equals("about:blank") ? "https://www.google.com/" : tab.url);
+        showBrowser(tab.url.equals("about:blank") ? "https://www.google.com/" : tab.url, false);
     }
 
     private void closeCurrentTab() {
