@@ -662,6 +662,23 @@ public final class BrowserActivity extends Activity {
         GeckoSession newSession = new GeckoSession();
         newSession.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override
+            public void onLocationChange(GeckoSession currentSession, String url,
+                    List<GeckoSession.PermissionDelegate.ContentPermission> permissions,
+                    Boolean hasUserGesture) {
+                if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return;
+                for (BrowserTab tab : tabs) {
+                    if (tab.session == currentSession) {
+                        tab.url = url;
+                        break;
+                    }
+                }
+                if (currentSession == session) {
+                    if (address != null) address.setText(url);
+                    rememberHistory(url);
+                }
+            }
+
+            @Override
             public void onCanGoBack(GeckoSession currentSession, boolean value) {
                 if (currentSession == session) canGoBack = value;
             }
