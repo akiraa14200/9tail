@@ -293,7 +293,7 @@ class NineTailMusicService : MediaSessionService() {
                         null
                     } ?: continue
 
-                    val patched = patchClientVersion(url, client.version)
+                    val patched = url
                     if (!validateStream(patched, client)) {
                         failures += "${client.name}/itag=$itag: stream URL validation failed"
                         continue
@@ -409,21 +409,21 @@ class NineTailMusicService : MediaSessionService() {
                 .build().toString()
         }
 
+        // Velune retries throttling deciphering and falls back to the signed
+        // URL if the n-parameter transform is unavailable. The GVS token is
+        // appended after that fallback so it is never accidentally dropped.
         val decipheredUrl = runCatching {
-            var resolved = YoutubeJavaScriptPlayerManager
+            YoutubeJavaScriptPlayerManager
                 .getUrlWithThrottlingParameterDeobfuscated(videoId, rawUrl)
-            // Match Velune's NewPipeUtils.getStreamUrl: append GVS proof token
-            // to the resolved media URL for service-integrity clients.
-            if (!poToken.isNullOrBlank() && !resolved.contains("pot=")) {
-                resolved += (if (resolved.contains("?")) "&" else "?") +
-                    "pot=" + Uri.encode(poToken)
-            }
-            resolved
         }.getOrElse { error ->
             Log.w(TAG, "Throttling parameter decipher failed; using signature-resolved URL", error)
             rawUrl
         }
-        return patchStreamClient(decipheredUrl, client)
+        val tokenizedUrl = if (!poToken.isNullOrBlank() && !decipheredUrl.contains("pot=")) {
+            decipheredUrl + (if (decipheredUrl.contains("?")) "&" else "?") +
+                "pot=" + Uri.encode(poToken)
+        } else decipheredUrl
+        return patchStreamClient(tokenizedUrl, client)
     }
 
     private fun patchStreamClient(url: String, client: StreamClient): String {
@@ -531,7 +531,8 @@ class NineTailMusicService : MediaSessionService() {
     private fun isWebClient(client: String): Boolean =
         client.equals("WEB_REMIX", true) || client.equals("WEB", true) ||
             client.equals("WEB_CREATOR", true) || client.equals("MWEB", true) ||
-            client.equals("WEB_EMBEDDED_PLAYER", true)
+            client.equals("WEB_EMBEDDED_PLAYER", true) ||
+            client.startsWith("TVHTML5", true)
 
     private fun isTvClient(client: String): Boolean =
         client.startsWith("TVHTML5", true)
@@ -546,6 +547,7 @@ class NineTailMusicService : MediaSessionService() {
         client.equals("ANDROID_UNPLUGGED", true) -> ANDROID_UNPLUGGED_UA
         client.equals("ANDROID_CREATOR", true) -> ANDROID_CREATOR_UA
         client.startsWith("ANDROID", true) -> ANDROID_UA
+        client.equals("TVHTML5", true) -> TV_HTML5_UA
         client.startsWith("TVHTML5", true) -> TV_UA
         else -> WEB_UA
     }
