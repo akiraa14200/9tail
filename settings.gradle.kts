@@ -17,11 +17,26 @@ dependencyResolutionManagement {
         maven { url = uri("https://maven.mozilla.org/maven2/") }
         maven { url = uri("https://jitpack.io") }
     }
+    versionCatalogs {
+        create("libs") {
+            from(files("third_party/Velune/gradle/libs.versions.toml"))
+        }
+    }
 }
 rootProject.name = "9tail"
 include(":app")
 
 
-// Pinned upstream Velune InnerTube source is included as a separate module.
+// Full upstream Velune source is compiled as an Android library inside 9tail.
+include(":velune-app")
+project(":velune-app").projectDir = file("velune-app")
+
+// Velune's original feature modules are included directly from the pinned source submodule.
+listOf("innertube", "kugou", "lrclib", "lastfm", "betterlyrics", "kizzy", "simpmusic", "canvas").forEach { module ->
+    include(":$module")
+    project(":$module").projectDir = file("third_party/Velune/$module")
+}
+
+// Keep the earlier resolver module available until the old custom player is retired.
 include(":velune-innertube")
 project(":velune-innertube").projectDir = file("modules/velune-innertube")
