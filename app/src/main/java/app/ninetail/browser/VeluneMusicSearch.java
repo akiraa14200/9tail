@@ -111,40 +111,38 @@ final class VeluneMusicSearch {
 
     private static List<Item> parse(JSONObject root) {
         List<Item> items = new ArrayList<>();
-        JSONObject tabbed = root.optJSONObject("contents");
-        if (tabbed == null) return items;
-        JSONArray tabs = tabbed.optJSONObject("tabbedSearchResultsRenderer") == null
-            ? null : tabbed.optJSONObject("tabbedSearchResultsRenderer").optJSONArray("tabs");
-        if (tabs == null) return items;
+        collectRenderers(root, items);
+        return items;
+    }
 
-        for (int t = 0; t < tabs.length(); t++) {
-            JSONObject tabRenderer = objectAt(tabs, t);
-            if (tabRenderer == null) continue;
-            JSONObject tab = tabRenderer.optJSONObject("tabRenderer");
-            JSONObject content = tab == null ? null : tab.optJSONObject("content");
-            JSONObject sectionList = content == null ? null : content.optJSONObject("sectionListRenderer");
-            JSONArray sections = sectionList == null ? null : sectionList.optJSONArray("contents");
-            if (sections == null) continue;
-
-            for (int s = 0; s < sections.length(); s++) {
-                JSONObject section = objectAt(sections, s);
-                JSONObject shelf = section == null ? null : section.optJSONObject("musicShelfRenderer");
-                JSONArray rows = shelf == null ? null : shelf.optJSONArray("contents");
-                if (rows == null) continue;
-
-                for (int r = 0; r < rows.length(); r++) {
-                    JSONObject row = objectAt(rows, r);
-                    JSONObject renderer = row == null ? null :
-                        row.optJSONObject("musicResponsiveListItemRenderer");
-                    if (renderer == null) continue;
-                    Item item = parseItem(renderer);
-                    if (item != null && !contains(items, item.id)) items.add(item);
-                    if (items.size() >= 30) return items;
+    /*
+     * Velune's search summary contains several renderer families (music shelves,
+     * card shelves and nested sections). Walk the response tree rather than
+     * assuming every result is under one tab/shelf shape.
+     */
+    private static void collectRenderers(Object node, List<Item> items) {
+        if (node instanceof JSONObject) {
+            JSONObject object = (JSONObject) node;
+            JSONObject renderer = object.optJSONObject("musicResponsiveListItemRenderer");
+            if (renderer != null) {
+                Item item = parseItem(renderer);
+                if (item != null && !contains(items, item.id)) items.add(item);
+            }
+            if (items.size() >= 40) return;
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext() && items.size() < 40) {
+                String key = keys.next();
+                Object child = object.opt(key);
+                if (child instanceof JSONObject || child instanceof JSONArray) {
+                    collectRenderers(child, items);
                 }
             }
-            if (!items.isEmpty()) return items;
+        } else if (node instanceof JSONArray) {
+            JSONArray array = (JSONArray) node;
+            for (int i = 0; i < array.length() && items.size() < 40; i++) {
+                collectRenderers(array.opt(i), items);
+            }
         }
-        return items;
     }
 
     private static Item parseItem(JSONObject renderer) {
@@ -159,10 +157,7 @@ final class VeluneMusicSearch {
         String browseId = browse == null ? "" : browse.optString("browseId", "");
         JSONObject playlistData = renderer.optJSONObject("playlistItemData");
         String videoId = playlistData == null ? "" : playlistData.optString("videoId", "");
-        if (videoId.isEmpty()) {
-            JSONObject watch = endpoint == null ? null : endpoint.optJSONObject("watchEndpoint");
-            if (watch != null) videoId = watch.optString("videoId", "");
-        }
+        if (videoId.isEmpty()) videoId = findString(renderer, "videoId");
 
         String kind;
         String id;
@@ -172,7 +167,7 @@ final class VeluneMusicSearch {
         } else if (browseId.startsWith("UC")) {
             kind = "ARTIST";
             id = browseId;
-        } else if (browseId.startsWith("MPRE")) {
+        } else if (browseId.startsWith("MPRE") || browseId.startsWith("MPLA")) {
             kind = "ALBUM";
             id = browseId;
         } else if (browseId.startsWith("VL")) {
@@ -182,23 +177,85 @@ final class VeluneMusicSearch {
             return null;
         }
 
-        String thumbnail = "";
-        JSONObject thumb = renderer.optJSONObject("thumbnail");
-        JSONObject musicThumb = thumb == null ? null : thumb.optJSONObject("musicThumbnailRenderer");
-        JSONObject thumbData = musicThumb == null ? null : musicThumb.optJSONObject("thumbnail");
-        JSONArray thumbs = thumbData == null ? null : thumbData.optJSONArray("thumbnails");
-        if (thumbs != null && thumbs.length() > 0) {
-            JSONObject last = objectAt(thumbs, thumbs.length() - 1);
-            if (last != null) thumbnail = last.optString("url", "");
-        }
+        String thumbnail = findLargestThumbnail(renderer);
         return new Item(id, title, subtitle, thumbnail, kind);
+    }
+
+    private static String findString(Object node, String wantedKey) {
+        if (node instanceof JSONObject) {
+            JSONObject object = (JSONObject) node;
+            String value = object.optString(wantedKey, "");
+            if (!value.isEmpty() && !"null".equals(value)) return value;
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                Object child = object.opt(keys.next());
+                String found = findString(child, wantedKey);
+                if (!found.isEmpty()) return found;
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray array = (JSONArray) node;
+            for (int i = 0; i < array.length(); i++) {
+                String found = findString(array.opt(i), wantedKey);
+                if (!found.isEmpty()) return found;
+            }
+        }
+        return "";
+    }
+
+    private static String findLargestThumbnail(JSONObject renderer) {
+        String best = "";
+        JSONArray thumbnails = findThumbnails(renderer);
+        if (thumbnails != null) {
+            int bestWidth = -1;
+            for (int i = 0; i < thumbnails.length(); i++) {
+                JSONObject thumb = thumbnails.optJSONObject(i);
+                if (thumb == null) continue;
+                String url = thumb.optString("url", "");
+                int width = thumb.optInt("width", 0);
+                if (!url.isEmpty() && width >= bestWidth) {
+                    best = url;
+                    bestWidth = width;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static JSONArray findThumbnails(Object node) {
+        if (node instanceof JSONObject) {
+            JSONObject object = (JSONObject) node;
+            JSONObject thumbnail = object.optJSONObject("thumbnail");
+            if (thumbnail != null) {
+                JSONObject music = thumbnail.optJSONObject("musicThumbnailRenderer");
+                JSONObject nested = music == null ? null : music.optJSONObject("thumbnail");
+                if (nested != null && nested.optJSONArray("thumbnails") != null) {
+                    return nested.optJSONArray("thumbnails");
+                }
+                if (thumbnail.optJSONArray("thumbnails") != null) return thumbnail.optJSONArray("thumbnails");
+            }
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                JSONArray found = findThumbnails(object.opt(keys.next()));
+                if (found != null) return found;
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray array = (JSONArray) node;
+            for (int i = 0; i < array.length(); i++) {
+                JSONArray found = findThumbnails(array.opt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static String columnText(JSONObject column) {
         if (column == null) return "";
         JSONObject renderer = column.optJSONObject("musicResponsiveListItemFlexColumnRenderer");
         JSONObject text = renderer == null ? null : renderer.optJSONObject("text");
-        JSONArray runs = text == null ? null : text.optJSONArray("runs");
+        if (text == null) return "";
+        String simple = text.optString("simpleText", "");
+        if (!simple.isEmpty()) return simple;
+        JSONArray runs = text.optJSONArray("runs");
         if (runs == null) return "";
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < runs.length(); i++) {
