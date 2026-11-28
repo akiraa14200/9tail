@@ -152,7 +152,7 @@ class NineTailMusicService : MediaSessionService() {
             } catch (error: Exception) {
                 android.util.Log.e(TAG, "Unable to resolve playable stream for $videoId", error)
                 android.os.Handler(mainLooper).post {
-                    if (token == requestToken || !isDestroyed) {
+                    if (token == requestToken && !isDestroyed) {
                         if (::player.isInitialized) {
                             player.pause()
                             player.clearMediaItems()
