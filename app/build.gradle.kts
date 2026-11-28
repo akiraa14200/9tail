@@ -69,7 +69,10 @@ dependencies {
     implementation("androidx.room:room-ktx:2.8.4")
     kapt("androidx.room:room-compiler:2.8.4")
 
-    // Upstream Velune InnerTube module (GPL-3.0), pinned as a source submodule.
+    // Full upstream Velune app and its original feature modules (GPL-3.0).
+    implementation(project(":velune-app"))
+
+    // Retain the earlier resolver until the legacy custom player is retired.
     implementation(project(":velune-innertube"))
 
     // Existing Firefox/GeckoView browser engine remains unchanged.
