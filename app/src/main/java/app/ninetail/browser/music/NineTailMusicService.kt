@@ -50,7 +50,9 @@ class NineTailMusicService : MediaSessionService() {
                 val request = chain.request()
                 val client = request.url.queryParameter("c").orEmpty()
                 val builder = request.newBuilder()
-                    .header("User-Agent", userAgentFor(client))
+                // Preserve the explicitly selected User-Agent on player API calls.
+                // Only stream URLs carry the c= client marker used for media headers.
+                if (client.isNotBlank()) builder.header("User-Agent", userAgentFor(client))
                 when (client.uppercase()) {
                     "WEB_REMIX", "WEB", "WEB_CREATOR" -> {
                         builder.header("Origin", MUSIC_ORIGIN)
