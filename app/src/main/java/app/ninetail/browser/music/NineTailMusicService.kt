@@ -394,7 +394,17 @@ class NineTailMusicService : MediaSessionService() {
         streamHttp.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IllegalStateException("Player API HTTP ${response.code}: ${raw.take(160)}")
+                val apiError = runCatching {
+                    val error = JSONObject(raw).optJSONObject("error")
+                    val status = error?.optString("status").orEmpty()
+                    val message = error?.optString("message").orEmpty()
+                    listOf(status, message).filter { it.isNotBlank() }.joinToString(": ")
+                }.getOrNull().orEmpty()
+                Log.e(TAG, "Player API rejected ${client.name}: HTTP ${response.code}; body=$raw")
+                throw IllegalStateException(
+                    "Player API HTTP ${response.code}: " +
+                        (apiError.ifBlank { raw.take(500) })
+                )
             }
             return JSONObject(raw)
         }
@@ -493,9 +503,10 @@ class NineTailMusicService : MediaSessionService() {
         // it deliberately aliases the preferred client to IOS because the
         // VR client is currently more frequently bot-blocked.
         return listOf(
+            // Match Velune's IOS YouTubeClient exactly. Its IOS context only
+            // supplies osVersion; do not add unsupported device metadata.
             StreamClient("IOS", "19.29.1", "5", IOS_UA,
-                osName = "iOS", osVersion = "17.5.1.21F90", deviceMake = "Apple",
-                deviceModel = "iPhone16,2"),
+                osVersion = "17.5.1.21F90"),
             StreamClient("ANDROID_MUSIC", "7.27.52", "21", ANDROID_MUSIC_UA,
                 osName = "Android", osVersion = "15", deviceMake = "Google",
                 deviceModel = "Pixel 9 Pro", androidSdkVersion = "35", signatureTimestamp = true),
