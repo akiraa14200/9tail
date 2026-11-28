@@ -270,7 +270,10 @@ class NineTailMusicService : MediaSessionService() {
                 for (i in 0 until formats.length()) {
                     val format = formats.optJSONObject(i) ?: continue
                     val mime = format.optString("mimeType")
-                    val isAudio = mime.startsWith("audio/") || !format.has("width")
+                    // Match Velune's PlayerResponse.Format.isAudio contract:
+                    // only accept explicit audio/* adaptive formats. Missing
+                    // width alone does not prove that a format contains audio.
+                    val isAudio = mime.startsWith("audio/", ignoreCase = true)
                     if (!isAudio || format.optInt("bitrate", 0) <= 0) continue
                     if (format.optString("url").isBlank() &&
                         format.optString("signatureCipher").isBlank() &&
@@ -486,35 +489,31 @@ class NineTailMusicService : MediaSessionService() {
     }
 
     private fun playbackClients(): List<StreamClient> {
-        val webUa = WEB_UA
+        // Match Velune's default PlayerStreamClient.ANDROID_VR preference:
+        // it deliberately aliases the preferred client to IOS because the
+        // VR client is currently more frequently bot-blocked.
         return listOf(
-            StreamClient("WEB_REMIX", "1.20260114.01.00", "67", webUa, signatureTimestamp = true),
-            StreamClient("ANDROID", "21.10.38", "3", ANDROID_UA,
-                osName = "Android", osVersion = "15", deviceMake = "Google",
-                deviceModel = "Pixel 9 Pro", androidSdkVersion = "35", signatureTimestamp = true),
+            StreamClient("IOS", "19.29.1", "5", IOS_UA,
+                osName = "iOS", osVersion = "17.5.1.21F90", deviceMake = "Apple",
+                deviceModel = "iPhone16,2"),
             StreamClient("ANDROID_MUSIC", "7.27.52", "21", ANDROID_MUSIC_UA,
                 osName = "Android", osVersion = "15", deviceMake = "Google",
                 deviceModel = "Pixel 9 Pro", androidSdkVersion = "35", signatureTimestamp = true),
             StreamClient("ANDROID_VR", "1.37", "28", ANDROID_VR_UA,
                 osName = "Android", osVersion = "12", deviceMake = "Oculus",
                 deviceModel = "Quest 3", androidSdkVersion = "32"),
-            StreamClient("IOS", "19.29.1", "5", IOS_UA,
-                osName = "iOS", osVersion = "17.5.1.21F90", deviceMake = "Apple",
-                deviceModel = "iPhone16,2"),
             StreamClient("IOS_MUSIC", "7.27.0", "26", IOS_MUSIC_UA,
                 osName = "iOS", osVersion = "17.5.1.21F90", deviceMake = "Apple",
                 deviceModel = "iPhone16,2"),
-            StreamClient("ANDROID_UNPLUGGED", "8.49.0", "29", ANDROID_UNPLUGGED_UA,
-                osName = "Android", osVersion = "15", deviceMake = "Google",
-                deviceModel = "Pixel 9 Pro", androidSdkVersion = "35", signatureTimestamp = true),
             StreamClient("ANDROID_CREATOR", "23.47.101", "14", ANDROID_CREATOR_UA,
                 osName = "Android", osVersion = "15", deviceMake = "Google",
                 deviceModel = "Pixel 9 Pro Fold", androidSdkVersion = "35", signatureTimestamp = true),
-            StreamClient("TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", TV_UA,
-                signatureTimestamp = true, embedded = true),
-            StreamClient("WEB", "2.20260114.00.00", "1", webUa),
-            StreamClient("TVHTML5", "7.20260114.00.00", "7", TV_HTML5_UA,
-                signatureTimestamp = true)
+            StreamClient("ANDROID_UNPLUGGED", "8.49.0", "29", ANDROID_UNPLUGGED_UA,
+                osName = "Android", osVersion = "15", deviceMake = "Google",
+                deviceModel = "Pixel 9 Pro", androidSdkVersion = "35", signatureTimestamp = true),
+            StreamClient("WEB_REMIX", "1.20260114.01.00", "67", WEB_UA,
+                signatureTimestamp = true),
+            StreamClient("WEB", "2.20260114.00.00", "1", WEB_UA)
         )
     }
 
