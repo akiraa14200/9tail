@@ -73,12 +73,12 @@ class VeluneMusicPanelView(context: Context) : AbstractComposeView(context) {
     private var errorText by mutableStateOf("")
     private var activeTab by mutableIntStateOf(0)
 
-    fun setResults(value: List<VeluneTrack>) { results = value; loading = false }
-    fun setLiked(value: List<VeluneTrack>) { liked = value }
-    fun setPlaylists(value: List<String>) { playlists = value }
-    fun setCurrentTrack(value: VeluneTrack?) { currentTrack = value }
-    fun setPlaying(value: Boolean) { isPlaying = value }
-    fun setLoading(value: Boolean) { loading = value; if (value) errorText = "" }
+    fun updateResults(value: List<VeluneTrack>) { results = value; loading = false }
+    fun updateLiked(value: List<VeluneTrack>) { liked = value }
+    fun updatePlaylists(value: List<String>) { playlists = value }
+    fun updateCurrentTrack(value: VeluneTrack?) { currentTrack = value }
+    fun updatePlaying(value: Boolean) { isPlaying = value }
+    fun updateLoading(value: Boolean) { loading = value; if (value) errorText = "" }
     fun setError(value: String) { loading = false; errorText = value }
 
     @Composable
