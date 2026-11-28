@@ -573,11 +573,11 @@ public final class BrowserActivity extends Activity {
         panel.setTag("nine_tail_music_panel");
         panel.setLiked(readLikedTracks());
         panel.setPlaylists(readPlaylistNames());
-        panel.closeListener = () -> {
+        panel.setCloseListener( () -> {
             content.removeView(panel);
             musicPanelExpanded = false;
-        };
-        panel.searchListener = term -> {
+        });
+        panel.setSearchListener( term -> {
             panel.setLoading(true);
             executor.execute(() -> {
                 try {
@@ -599,8 +599,8 @@ public final class BrowserActivity extends Activity {
                     });
                 }
             });
-        };
-        panel.playListener = track -> {
+        });
+        panel.setPlayListener( track -> {
             int index = -1;
             for (int i = 0; i < lastMusicResults.size(); i++) {
                 if (lastMusicResults.get(i).id.equals(track.getId())) { index = i; break; }
@@ -617,27 +617,27 @@ public final class BrowserActivity extends Activity {
             }
             panel.setCurrentTrack(track);
             panel.setPlaying(true);
-        };
-        panel.likeListener = track -> {
+        });
+        panel.setLikeListener( track -> {
             VeluneMusicSearch.Item item = new VeluneMusicSearch.Item(
                 track.getId(), track.getTitle(), track.getSubtitle(), track.getThumbnail(), track.getKind()
             );
             toggleLiked(item);
             panel.setLiked(readLikedTracks());
-        };
-        panel.addListener = track -> {
+        });
+        panel.setAddListener( track -> {
             VeluneMusicSearch.Item item = new VeluneMusicSearch.Item(
                 track.getId(), track.getTitle(), track.getSubtitle(), track.getThumbnail(), track.getKind()
             );
             addToPlaylist(item);
             panel.setPlaylists(readPlaylistNames());
-        };
-        panel.playlistListener = name -> showPlaylistTracks(name);
-        panel.playPauseListener = () -> {
+        });
+        panel.setPlaylistListener( name -> showPlaylistTracks(name);
+        panel.setPlayPauseListener( () -> {
             Intent intent = new Intent(this, app.ninetail.browser.music.NineTailMusicService.class);
             intent.setAction(app.ninetail.browser.music.NineTailMusicService.ACTION_TOGGLE);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
-        };
+        });
 
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, dp(535),
             Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
