@@ -326,11 +326,15 @@ class NineTailMusicService : MediaSessionService() {
         signatureTimestamp: Int?,
         poToken: String?
     ): JSONObject {
+        val visitorData = VeluneMusicSearch.getVisitorData()
         val clientContext = JSONObject()
             .put("clientName", client.name)
             .put("clientVersion", client.version)
             .put("hl", "en")
             .put("gl", "IN")
+        if (!visitorData.isNullOrBlank()) {
+            clientContext.put("visitorData", visitorData)
+        }
 
         client.osName?.let { clientContext.put("osName", it) }
         client.osVersion?.let { clientContext.put("osVersion", it) }
@@ -378,6 +382,7 @@ class NineTailMusicService : MediaSessionService() {
             .header("X-YouTube-Client-Name", client.id)
             .header("X-YouTube-Client-Version", client.version)
             .header("X-Origin", MUSIC_ORIGIN)
+            .apply { if (!visitorData.isNullOrBlank()) header("X-Goog-Visitor-Id", visitorData) }
             .header("Origin", MUSIC_ORIGIN)
             .header("Referer", "$MUSIC_ORIGIN/")
             .header("User-Agent", client.userAgent)
@@ -523,10 +528,13 @@ class NineTailMusicService : MediaSessionService() {
         if (!needsToken) return null
         // Same cold-start fallback used by Velune when visitorData is not
         // available. The token is supplied both to player and GVS requests.
-        return NineTailPoToken.generateContentToken(
-            "dummy_visitor_data_for_token",
-            videoId
-        )
+        // Velune uses the current InnerTube visitorData when available and
+        // falls back to its documented cold-start identifier only before a
+        // search/player response has supplied visitorData.
+        val identifier = VeluneMusicSearch.getVisitorData()
+            ?.takeIf { it.isNotBlank() }
+            ?: "dummy_visitor_data_for_token"
+        return NineTailPoToken.generateContentToken(identifier, videoId)
     }
 
     private fun isWebClient(client: String): Boolean =
