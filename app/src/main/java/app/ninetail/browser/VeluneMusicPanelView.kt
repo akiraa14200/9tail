@@ -112,26 +112,57 @@ class VeluneMusicPanelView(context: Context) : AbstractComposeView(context) {
                     }
                 }
 
-                // Port of Velune's pill-shaped floating mini-player layout.
+                // Port of Velune's GlassMiniPlayer / NewMiniPlayerContent geometry:
+                // 64dp glass pill, circular play control, animated track labels and like action.
+                val activeTrack = currentTrack
+                val currentLiked = activeTrack != null && liked.any { it.id == activeTrack.id }
                 Row(
-                    Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(38.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF29374B), Color(0xFF1C2635))))
-                        .border(1.dp, accent.copy(alpha = .38f), RoundedCornerShape(38.dp))
-                        .padding(horizontal = 9.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xCC34445B), Color(0xCC202A39))))
+                        .border(1.dp, accent.copy(alpha = .48f), RoundedCornerShape(32.dp))
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.size(54.dp).clip(RoundedCornerShape(18.dp)).background(surface), contentAlignment = Alignment.Center) {
-                        if (!currentTrack?.thumbnail.isNullOrBlank()) {
-                            AsyncImage(model = currentTrack?.thumbnail, contentDescription = null, modifier = Modifier.fillMaxSize())
-                        } else Icon(Icons.Default.MusicNote, null, tint = accent)
+                    Box(
+                        Modifier.size(48.dp).border(2.dp, accent.copy(alpha = .42f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape)
+                                .background(Color.White.copy(alpha = .075f))
+                                .clickable {
+                                    isPlaying = !isPlaying
+                                    playPauseListener?.onAction()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                if (isPlaying) "Pause" else "Play",
+                                tint = Color.White, modifier = Modifier.size(25.dp)
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(11.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Text(currentTrack?.title ?: "Nothing playing", maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(currentTrack?.subtitle ?: "Search and play online music", maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFFADB9CB), fontSize = 11.sp)
+                        Text(activeTrack?.title ?: "Nothing playing", maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(activeTrack?.subtitle ?: "Search and play online music", maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFFADB9CB), fontSize = 11.sp)
                     }
-                    IconButton(onClick = { playPauseListener?.onAction() }, modifier = Modifier.size(42.dp)) {
-                        Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, if (isPlaying) "Pause" else "Play", tint = Color.White, modifier = Modifier.size(27.dp))
+                    IconButton(
+                        onClick = {
+                            activeTrack?.let { track ->
+                                likeListener?.onTrack(track)
+                            }
+                        },
+                        modifier = Modifier.size(44.dp),
+                        enabled = activeTrack != null
+                    ) {
+                        Icon(
+                            if (currentLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            if (currentLiked) "Unlike" else "Like",
+                            tint = if (currentLiked) Color(0xFFFF7893) else Color(0xFFADB9CB),
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
 
