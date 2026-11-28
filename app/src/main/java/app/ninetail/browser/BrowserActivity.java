@@ -638,12 +638,22 @@ public final class BrowserActivity extends ComponentActivity {
             intent.setAction(app.ninetail.browser.music.NineTailMusicService.ACTION_TOGGLE);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
         });
+        panel.setShuffleListener(() -> sendMusicAction(app.ninetail.browser.music.NineTailMusicService.ACTION_SHUFFLE));
+        panel.setRepeatListener(() -> sendMusicAction(app.ninetail.browser.music.NineTailMusicService.ACTION_REPEAT));
+        panel.setNextListener(() -> sendMusicAction(app.ninetail.browser.music.NineTailMusicService.ACTION_NEXT));
+        panel.setPreviousListener(() -> sendMusicAction(app.ninetail.browser.music.NineTailMusicService.ACTION_PREVIOUS));
 
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, dp(535),
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, dp(720),
             Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         params.setMargins(dp(10), 0, dp(10), dp(90));
         content.addView(panel, params);
         musicPanelExpanded = true;
+    }
+
+    private void sendMusicAction(String action) {
+        Intent intent = new Intent(this, app.ninetail.browser.music.NineTailMusicService.class);
+        intent.setAction(action);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
     }
 
     private VeluneTrack toVeluneTrack(VeluneMusicSearch.Item item) {
