@@ -185,6 +185,16 @@ class NineTailMusicService : MediaSessionService() {
                     playCurrent()
                 }
             }
+            ACTION_SHUFFLE -> if (::player.isInitialized) {
+                player.shuffleModeEnabled = !player.shuffleModeEnabled
+            }
+            ACTION_REPEAT -> if (::player.isInitialized) {
+                player.repeatMode = when (player.repeatMode) {
+                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                }
+            }
             ACTION_TOGGLE -> if (::player.isInitialized) {
                 if (player.isPlaying) player.pause() else player.play()
             }
