@@ -329,7 +329,7 @@ class NineTailMusicService : MediaSessionService() {
         signatureTimestamp: Int?,
         poToken: String?
     ): JSONObject {
-        val visitorData = VeluneMusicSearch.getVisitorData()
+        val visitorData = MusicVisitorData.value
         val clientContext = JSONObject()
             .put("clientName", client.name)
             .put("clientVersion", client.version)
