@@ -515,8 +515,7 @@ public final class BrowserActivity extends ComponentActivity {
     }
 
 
-    // Floating 9tail music launcher. The shell is present independently of the
-    // browser page; playback/search actions are wired in the next integration step.
+    // Floating launcher opens the original Velune app experience inside 9tail.
     private void attachMusicBall() {
         if (content == null) return;
         View oldBall = content.findViewWithTag("nine_tail_music_ball");
@@ -554,7 +553,9 @@ public final class BrowserActivity extends ComponentActivity {
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
-                    if (!musicDragging) toggleMusicPanel();
+                    if (!musicDragging) {
+                        startActivity(new Intent(this, com.nikhil.yt.MainActivity.class));
+                    }
                     return true;
             }
             return true;
