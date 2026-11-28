@@ -31,12 +31,6 @@
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
-        <activity
-            android:name="com.nikhil.yt.MainActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:theme="@style/Theme.VeluneFloating"
-            android:windowSoftInputMode="adjustResize" />
         <service
             android:name=".music.NineTailMusicService"
             android:exported="false"
