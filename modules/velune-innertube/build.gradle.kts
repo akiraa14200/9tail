@@ -5,6 +5,11 @@ plugins {
 
 kotlin {
     jvmToolchain(21)
+    sourceSets {
+        main {
+            kotlin.srcDir(rootProject.file("third_party/Velune/innertube/src/main/kotlin"))
+        }
+    }
 }
 
 dependencies {
