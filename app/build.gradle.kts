@@ -77,8 +77,8 @@ dependencies {
     kapt("androidx.room:room-compiler:2.8.4")
 
     // Hilt application entry point and full upstream Velune app (GPL-3.0).
-    implementation(libs.hilt)
-    ksp(libs.hilt.compiler)
+    implementation("com.google.dagger:hilt-android:2.58")
+    ksp("com.google.dagger:hilt-android-compiler:2.58")
     implementation(project(":velune-app"))
 
     // Retain the earlier resolver until the legacy custom player is retired.
