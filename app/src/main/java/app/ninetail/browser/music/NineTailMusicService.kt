@@ -12,6 +12,15 @@ package app.ninetail.browser.music
 
 import android.content.Intent
 import android.net.Uri
+import android.net.ConnectivityManager
+import com.nikhil.yt.constants.AudioQuality
+import com.nikhil.yt.constants.PlayerStreamClient
+import com.nikhil.yt.innertube.YouTube
+import com.nikhil.yt.innertube.models.YouTubeLocale
+import com.nikhil.yt.utils.StreamClientUtils
+import com.nikhil.yt.utils.YTPlayerUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -60,21 +69,13 @@ class NineTailMusicService : MediaSessionService() {
                 val resolvedClient = streamClientByUrl[url]
                 val client = resolvedClient?.name ?: request.url.queryParameter("c").orEmpty()
                 val builder = request.newBuilder()
-                if (resolvedClient != null || client.isNotBlank()) {
-                    builder.header("User-Agent", resolvedClient?.userAgent ?: userAgentFor(client))
-                    when {
-                        resolvedClient?.let { isWebClient(it.name) } == true ||
-                            client.equals("WEB_REMIX", true) || client.equals("WEB", true) ||
-                            client.equals("WEB_CREATOR", true) -> {
-                            builder.header("Origin", MUSIC_ORIGIN)
-                            builder.header("Referer", "$MUSIC_ORIGIN/")
-                        }
-                        resolvedClient?.let { isTvClient(it.name) } == true || isTvClient(client) -> {
-                            builder.header("Origin", YOUTUBE_ORIGIN)
-                            builder.header("Referer", "$YOUTUBE_ORIGIN/tv")
-                        }
-                    }
-                }
+                builder.header(
+                    "User-Agent",
+                    resolvedClient?.userAgent ?: StreamClientUtils.resolveUserAgent(client)
+                )
+                val originReferer = StreamClientUtils.resolveOriginReferer(client)
+                originReferer.origin?.let { builder.header("Origin", it) }
+                originReferer.referer?.let { builder.header("Referer", it) }
                 chain.proceed(builder.build())
             }.build()
     }
@@ -235,96 +236,45 @@ class NineTailMusicService : MediaSessionService() {
      * A player response from one client is not assumed to be playable merely
      * because it contains streamingData.
      */
+    /**
+     * Playback is resolved by the pinned upstream Velune implementation.
+     * This replaces 9tail's hand-built InnerTube request, client list,
+     * token generation and signature/URL deciphering path.
+     */
     private fun resolveAudio(videoId: String): ResolvedStream {
-        val signatureTimestamp = runCatching {
-            YoutubeJavaScriptPlayerManager.getSignatureTimestamp(videoId)
-        }.onFailure {
-            Log.w(TAG, "Could not read player signature timestamp", it)
-        }.getOrNull()
+        val deviceLocale = java.util.Locale.getDefault()
+        YouTube.locale = YouTubeLocale(
+            gl = deviceLocale.country.ifBlank { "US" },
+            hl = deviceLocale.toLanguageTag()
+        )
+        YouTube.authState = YouTube.authState.copy(
+            visitorData = MusicVisitorData.value,
+            webClientPoTokenEnabled = true
+        )
 
-        val clients = playbackClients()
-        val failures = mutableListOf<String>()
-
-        for (client in clients) {
-            if (client.loginRequired) {
-                failures += "${client.name}: skipped because this client requires account authentication"
-                continue
-            }
-            try {
-                val poToken = serviceIntegrityToken(client, videoId)
-                val response = requestPlayer(videoId, client, signatureTimestamp, poToken)
-                val playability = response.optJSONObject("playabilityStatus")
-                val status = playability?.optString("status").orEmpty()
-                if (status != "OK") {
-                    val reason = playability?.optString("reason")
-                        ?.takeIf { it.isNotBlank() && it != "null" }
-                        ?: status.ifBlank { "missing playability status" }
-                    failures += "${client.name}: $reason"
-                    Log.w(TAG, "Player rejected ${client.name}: $reason")
-                    continue
-                }
-
-                val streamingData = response.optJSONObject("streamingData")
-                val formats = streamingData?.optJSONArray("adaptiveFormats")
-                if (formats == null || formats.length() == 0) {
-                    failures += "${client.name}: no adaptive formats"
-                    continue
-                }
-
-                val candidates = mutableListOf<Pair<Int, JSONObject>>()
-                for (i in 0 until formats.length()) {
-                    val format = formats.optJSONObject(i) ?: continue
-                    val mime = format.optString("mimeType")
-                    // Match Velune's PlayerResponse.Format.isAudio contract:
-                    // only accept explicit audio/* adaptive formats. Missing
-                    // width alone does not prove that a format contains audio.
-                    val isAudio = mime.startsWith("audio/", ignoreCase = true)
-                    if (!isAudio || format.optInt("bitrate", 0) <= 0) continue
-                    if (format.optString("url").isBlank() &&
-                        format.optString("signatureCipher").isBlank() &&
-                        format.optString("cipher").isBlank()
-                    ) continue
-                    candidates += format.optInt("bitrate") to format
-                }
-
-                val ordered = candidates.sortedWith(
-                    compareByDescending<Pair<Int, JSONObject>> {
-                        it.second.optString("url").isNotBlank()
-                    }.thenByDescending { it.first }
-                ).take(6)
-
-                if (ordered.isEmpty()) {
-                    failures += "${client.name}: no audio-only format"
-                    continue
-                }
-
-                for ((_, format) in ordered) {
-                    val itag = format.optInt("itag", -1)
-                    val url = try {
-                        resolveFormatUrl(format, videoId, client, poToken)
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Could not decipher itag=$itag for ${client.name}", e)
-                        null
-                    } ?: continue
-
-                    val patched = url
-                    if (!validateStream(patched, client)) {
-                        failures += "${client.name}/itag=$itag: stream URL validation failed"
-                        continue
-                    }
-                    if (streamClientByUrl.size > 32) streamClientByUrl.clear()
-                    streamClientByUrl[patched] = client
-                    return ResolvedStream(patched, client.name, itag)
-                }
-                failures += "${client.name}: all audio formats failed URL resolution/validation"
-            } catch (e: Exception) {
-                failures += "${client.name}: ${e.message ?: e.javaClass.simpleName}"
-                Log.w(TAG, "Playback client ${client.name} failed", e)
-            }
+        val connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val playback = runBlocking(Dispatchers.IO) {
+            YTPlayerUtils.playerResponseForPlayback(
+                videoId = videoId,
+                audioQuality = AudioQuality.AUTO,
+                connectivityManager = connectivity,
+                preferredStreamClient = PlayerStreamClient.ANDROID_VR
+            ).getOrThrow()
         }
 
-        throw IllegalStateException(
-            failures.joinToString(separator = " | ").ifBlank { "No compatible playback client returned audio" }
+        val clientName = Uri.parse(playback.streamUrl)
+            .getQueryParameter("c")
+            ?.takeIf { it.isNotBlank() }
+            ?: "Velune"
+        Log.i(
+            TAG,
+            "Velune resolved video=${videoId} client=${clientName} itag=${playback.format.itag} " +
+                "mime=${playback.format.mimeType} bitrate=${playback.format.bitrate}"
+        )
+        return ResolvedStream(
+            url = playback.streamUrl,
+            clientName = clientName,
+            itag = playback.format.itag
         )
     }
 
