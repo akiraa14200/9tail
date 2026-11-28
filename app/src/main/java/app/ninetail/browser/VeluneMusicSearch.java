@@ -157,11 +157,17 @@ final class VeluneMusicSearch {
         String browseId = browse == null ? "" : browse.optString("browseId", "");
         JSONObject playlistData = renderer.optJSONObject("playlistItemData");
         String videoId = playlistData == null ? "" : playlistData.optString("videoId", "");
-        if (videoId.isEmpty()) videoId = findString(renderer, "videoId");
+
+        // Match Velune's MusicResponsiveListItemRenderer.isSong contract:
+        // do not recursively pick an arbitrary nested videoId (which can turn
+        // unrelated video/artist/playlist renderers into false song results).
+        boolean songEndpoint = endpoint == null
+            || endpoint.optJSONObject("watchEndpoint") != null
+            || endpoint.optJSONObject("watchPlaylistEndpoint") != null;
 
         String kind;
         String id;
-        if (!videoId.isEmpty()) {
+        if (!videoId.isEmpty() && songEndpoint) {
             kind = "SONG";
             id = videoId;
         } else if (browseId.startsWith("UC")) {
