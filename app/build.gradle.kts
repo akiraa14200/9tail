@@ -17,8 +17,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("String", "LASTFM_API_KEY", "\"\")
-        buildConfigField("String", "LASTFM_SECRET", "\"\")
+        buildConfigField("String", "LASTFM_API_KEY", "\"\\\"\\\"")
+        buildConfigField("String", "LASTFM_SECRET", "\"\\\"\\\"")
     }
 
     buildTypes {
@@ -49,7 +49,6 @@ android {
         compose = true
         buildConfig = true
     }
-
 
     splits {
         abi {
