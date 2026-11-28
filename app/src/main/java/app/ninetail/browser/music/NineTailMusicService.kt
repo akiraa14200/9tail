@@ -244,7 +244,7 @@ class NineTailMusicService : MediaSessionService() {
         val deviceLocale = java.util.Locale.getDefault()
         YouTube.locale = YouTubeLocale(
             gl = deviceLocale.country.ifBlank { "US" },
-            hl = deviceLocale.toLanguageTag()
+            hl = deviceLocale.language.ifBlank { "en" }
         )
         YouTube.authState = YouTube.authState.copy(
             visitorData = MusicVisitorData.value,
