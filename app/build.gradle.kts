@@ -63,6 +63,9 @@ android {
 }
 
 dependencies {
+    // Upstream Velune InnerTube module (GPL-3.0), pinned as a source submodule.
+    implementation(project(":velune-innertube"))
+
     // Existing Firefox/GeckoView browser engine remains unchanged.
     implementation("org.mozilla.geckoview:geckoview:139.0.20250609112858")
 

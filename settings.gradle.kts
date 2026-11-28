@@ -20,3 +20,8 @@ dependencyResolutionManagement {
 }
 rootProject.name = "9tail"
 include(":app")
+
+
+// Pinned upstream Velune InnerTube source is included as a separate module.
+include(":velune-innertube")
+project(":velune-innertube").projectDir = file("modules/velune-innertube")
