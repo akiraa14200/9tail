@@ -571,14 +571,14 @@ public final class BrowserActivity extends Activity {
 
         VeluneMusicPanelView panel = new VeluneMusicPanelView(this);
         panel.setTag("nine_tail_music_panel");
-        panel.setLiked(readLikedTracks());
-        panel.setPlaylists(readPlaylistNames());
+        panel.updateLiked(readLikedTracks());
+        panel.updatePlaylists(readPlaylistNames());
         panel.setCloseListener( () -> {
             content.removeView(panel);
             musicPanelExpanded = false;
         });
         panel.setSearchListener( term -> {
-            panel.setLoading(true);
+            panel.updateLoading(true);
             executor.execute(() -> {
                 try {
                     List<VeluneMusicSearch.Item> found = VeluneMusicSearch.search(term);
@@ -586,7 +586,7 @@ public final class BrowserActivity extends Activity {
                     List<VeluneTrack> display = new ArrayList<>();
                     for (VeluneMusicSearch.Item item : found) display.add(toVeluneTrack(item));
                     mainHandler.post(() -> {
-                        if (!isFinishing() && panel.getParent() != null) panel.setResults(display);
+                        if (!isFinishing() && panel.getParent() != null) panel.updateResults(display);
                     });
                 } catch (Exception error) {
                     String message = error.getMessage();
@@ -615,22 +615,22 @@ public final class BrowserActivity extends Activity {
                 one.add(item);
                 startMusicPlayback(one, 0);
             }
-            panel.setCurrentTrack(track);
-            panel.setPlaying(true);
+            panel.updateCurrentTrack(track);
+            panel.updatePlaying(true);
         });
         panel.setLikeListener( track -> {
             VeluneMusicSearch.Item item = new VeluneMusicSearch.Item(
                 track.getId(), track.getTitle(), track.getSubtitle(), track.getThumbnail(), track.getKind()
             );
             toggleLiked(item);
-            panel.setLiked(readLikedTracks());
+            panel.updateLiked(readLikedTracks());
         });
         panel.setAddListener( track -> {
             VeluneMusicSearch.Item item = new VeluneMusicSearch.Item(
                 track.getId(), track.getTitle(), track.getSubtitle(), track.getThumbnail(), track.getKind()
             );
             addToPlaylist(item);
-            panel.setPlaylists(readPlaylistNames());
+            panel.updatePlaylists(readPlaylistNames());
         });
         panel.setPlaylistListener(name -> showPlaylistTracks(name));
         panel.setPlayPauseListener( () -> {
