@@ -88,6 +88,7 @@ public final class BrowserActivity extends Activity {
     private int previousRequestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private boolean fullscreenOrientationSaved;
     private boolean musicPanelExpanded;
+    private List<VeluneMusicSearch.Item> lastMusicResults = new ArrayList<>();
     private static final String MUSIC_PREFS = "nine_tail_music";
     private static final String LIKED_KEY = "liked_tracks_v1";
     private static final String PLAYLISTS_KEY = "playlists_v1";
@@ -568,154 +569,105 @@ public final class BrowserActivity extends Activity {
             return;
         }
 
-        LinearLayout panel = column();
+        VeluneMusicPanelView panel = new VeluneMusicPanelView(this);
         panel.setTag("nine_tail_music_panel");
-        panel.setPadding(dp(16), dp(14), dp(16), dp(14));
-        panel.setElevation(dp(16));
-        panel.setBackground(round(Color.rgb(24, 34, 51), 22));
-
-        LinearLayout header = row();
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(text("9tail Music", 18, TEXT, true),
-            new LinearLayout.LayoutParams(0, -2, 1));
-        Button close = smallButton("×");
-        close.setOnClickListener(v -> {
+        panel.setLiked(readLikedTracks());
+        panel.setPlaylists(readPlaylistNames());
+        panel.closeListener = () -> {
             content.removeView(panel);
             musicPanelExpanded = false;
-        });
-        header.addView(close, new LinearLayout.LayoutParams(dp(40), dp(38)));
-        panel.addView(header);
-
-        TextView subtitle = text("Online music discovery powered by the Velune-based search adapter.",
-            11, MUTED, false);
-        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(-1, -2);
-        subtitleParams.topMargin = dp(5);
-        panel.addView(subtitle, subtitleParams);
-
-        LinearLayout libraryActions = row();
-        Button likedButton = smallButton("♥  Liked");
-        likedButton.setOnClickListener(v -> showLikedSongs());
-        libraryActions.addView(likedButton, new LinearLayout.LayoutParams(0, dp(38), 1));
-        View actionGap = new View(this);
-        libraryActions.addView(actionGap, new LinearLayout.LayoutParams(dp(8), 1));
-        Button playlistButton = smallButton("♫  Playlists");
-        playlistButton.setOnClickListener(v -> showPlaylistManager());
-        libraryActions.addView(playlistButton, new LinearLayout.LayoutParams(0, dp(38), 1));
-        LinearLayout.LayoutParams libraryParams = new LinearLayout.LayoutParams(-1, -2);
-        libraryParams.topMargin = dp(12);
-        panel.addView(libraryActions, libraryParams);
-
-        LinearLayout searchRow = row();
-        searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        EditText query = new EditText(this);
-        query.setSingleLine(true);
-        query.setTextSize(14);
-        query.setTextColor(TEXT);
-        query.setHintTextColor(MUTED);
-        query.setHint("Search songs, artists, albums");
-        query.setPadding(dp(13), 0, dp(13), 0);
-        query.setBackground(round(PANEL_ALT, 14));
-        query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        searchRow.addView(query, new LinearLayout.LayoutParams(0, dp(46), 1));
-        Button search = smallButton("Search");
-        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(dp(82), dp(42));
-        searchParams.leftMargin = dp(8);
-        searchRow.addView(search, searchParams);
-        LinearLayout.LayoutParams searchRowParams = new LinearLayout.LayoutParams(-1, -2);
-        searchRowParams.topMargin = dp(13);
-        panel.addView(searchRow, searchRowParams);
-
-        TextView status = text("Search YouTube Music's public catalogue.", 11, BLUE, false);
-        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
-        statusParams.topMargin = dp(10);
-        panel.addView(status, statusParams);
-
-        LinearLayout results = column();
-        ScrollView resultScroll = new ScrollView(this);
-        resultScroll.setFillViewport(false);
-        resultScroll.addView(results);
-        LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(-1, dp(220));
-        resultParams.topMargin = dp(8);
-        panel.addView(resultScroll, resultParams);
-
-        Runnable runSearch = () -> {
-            String term = query.getText().toString().trim();
-            if (term.isEmpty()) {
-                status.setText("Enter a song, artist, or album.");
-                return;
-            }
-            hideKeyboard();
-            status.setText("Searching online…");
-            results.removeAllViews();
+        };
+        panel.searchListener = term -> {
+            panel.setLoading(true);
             executor.execute(() -> {
                 try {
                     List<VeluneMusicSearch.Item> found = VeluneMusicSearch.search(term);
+                    lastMusicResults = found;
+                    List<VeluneTrack> display = new ArrayList<>();
+                    for (VeluneMusicSearch.Item item : found) display.add(toVeluneTrack(item));
                     mainHandler.post(() -> {
-                        if (isFinishing() || panel.getParent() == null) return;
-                        results.removeAllViews();
-                        if (found.isEmpty()) {
-                            status.setText("No matching music found.");
-                            return;
-                        }
-                        status.setText(found.size() + " results · Tap to open the official music page");
-                        for (VeluneMusicSearch.Item item : found) {
-                            LinearLayout result = row();
-                            result.setGravity(Gravity.CENTER_VERTICAL);
-                            result.setPadding(dp(10), dp(9), dp(10), dp(9));
-                            result.setBackground(round(PANEL, 13));
-                            LinearLayout info = column();
-                            info.addView(text(item.title, 13, TEXT, true));
-                            String detail = item.kind + (item.subtitle.isEmpty() ? "" : " · " + item.subtitle);
-                            TextView meta = text(detail, 10, MUTED, false);
-                            LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-1, -2);
-                            metaParams.topMargin = dp(3);
-                            info.addView(meta, metaParams);
-                            result.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
-                            if ("SONG".equals(item.kind)) {
-                                Button like = smallButton(isLiked(item.id) ? "♥" : "♡");
-                                like.setOnClickListener(v -> like.setText(toggleLiked(item) ? "♥" : "♡"));
-                                result.addView(like, new LinearLayout.LayoutParams(dp(38), dp(36)));
-                                Button add = smallButton("+");
-                                add.setOnClickListener(v -> addToPlaylist(item));
-                                LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(38), dp(36));
-                                addParams.leftMargin = dp(5);
-                                result.addView(add, addParams);
-                                TextView play = text("▶", 12, BLUE, true);
-                                play.setGravity(Gravity.CENTER);
-                                result.addView(play, new LinearLayout.LayoutParams(dp(30), dp(36)));
-                                result.setOnClickListener(v -> startMusicPlayback(found, found.indexOf(item)));
-                            } else {
-                                TextView open = text("Open ›", 11, BLUE, true);
-                                result.addView(open);
-                                result.setOnClickListener(v -> showBrowser(item.openUrl()));
-                            }
-                            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
-                            itemParams.bottomMargin = dp(6);
-                            results.addView(result, itemParams);
-                        }
+                        if (!isFinishing() && panel.getParent() != null) panel.setResults(display);
                     });
                 } catch (Exception error) {
+                    String message = error.getMessage();
+                    if (message == null || message.trim().isEmpty()) message = error.getClass().getSimpleName();
+                    final String detail = message;
                     mainHandler.post(() -> {
-                        if (isFinishing() || panel.getParent() == null) return;
-                        status.setText("Search unavailable. Check your connection and try again.");
+                        if (!isFinishing() && panel.getParent() != null) {
+                            panel.setError("Search failed: " + detail);
+                        }
                     });
                 }
             });
         };
-        search.setOnClickListener(v -> runSearch.run());
-        query.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_GO) {
-                runSearch.run();
-                return true;
+        panel.playListener = track -> {
+            int index = -1;
+            for (int i = 0; i < lastMusicResults.size(); i++) {
+                if (lastMusicResults.get(i).id.equals(track.getId())) { index = i; break; }
             }
-            return false;
-        });
+            if (index >= 0) {
+                startMusicPlayback(lastMusicResults, index);
+            } else {
+                VeluneMusicSearch.Item item = new VeluneMusicSearch.Item(
+                    track.getId(), track.getTitle(), track.getSubtitle(), track.getThumbnail(), track.getKind()
+                );
+                List<VeluneMusicSearch.Item> one = new ArrayList<>();
+                one.add(item);
+                startMusicPlayback(one, 0);
+            }
+            panel.setCurrentTrack(track);
+            panel.setPlaying(true);
+        };
+        panel.likeListener = track -> {
+            VeluneMusicSearch.Item item = new VeluneMusicSearch.Item(
+                track.getId(), track.getTitle(), track.getSubtitle(), track.getThumbnail(), track.getKind()
+            );
+            toggleLiked(item);
+            panel.setLiked(readLikedTracks());
+        };
+        panel.addListener = track -> {
+            VeluneMusicSearch.Item item = new VeluneMusicSearch.Item(
+                track.getId(), track.getTitle(), track.getSubtitle(), track.getThumbnail(), track.getKind()
+            );
+            addToPlaylist(item);
+            panel.setPlaylists(readPlaylistNames());
+        };
+        panel.playlistListener = name -> showPlaylistTracks(name);
+        panel.playPauseListener = () -> {
+            Intent intent = new Intent(this, app.ninetail.browser.music.NineTailMusicService.class);
+            intent.setAction(app.ninetail.browser.music.NineTailMusicService.ACTION_TOGGLE);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
+        };
 
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, -2,
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, dp(535),
             Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        params.setMargins(dp(14), 0, dp(14), dp(94));
+        params.setMargins(dp(10), 0, dp(10), dp(90));
         content.addView(panel, params);
         musicPanelExpanded = true;
+    }
+
+    private VeluneTrack toVeluneTrack(VeluneMusicSearch.Item item) {
+        return new VeluneTrack(item.id, item.title, item.subtitle, item.thumbnail, item.kind);
+    }
+
+    private List<VeluneTrack> readLikedTracks() {
+        List<VeluneTrack> result = new ArrayList<>();
+        JSONArray items = readMusicArray(LIKED_KEY);
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item != null) result.add(new VeluneTrack(
+                item.optString("id"), item.optString("title"), item.optString("artist"),
+                item.optString("thumbnail"), "SONG"
+            ));
+        }
+        return result;
+    }
+
+    private List<String> readPlaylistNames() {
+        List<String> result = new ArrayList<>();
+        JSONArray names = readMusicArray(PLAYLISTS_KEY);
+        for (int i = 0; i < names.length(); i++) result.add(names.optString(i));
+        return result;
     }
 
     private JSONObject musicItemJson(VeluneMusicSearch.Item item) {
