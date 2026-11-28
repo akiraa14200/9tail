@@ -36,6 +36,7 @@ import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerManager
 import java.net.Proxy
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -239,7 +240,8 @@ class NineTailMusicService : MediaSessionService() {
 
         for (client in clients) {
             try {
-                val response = requestPlayer(videoId, client, signatureTimestamp)
+                val poToken = serviceIntegrityToken(client, videoId)
+                val response = requestPlayer(videoId, client, signatureTimestamp, poToken)
                 val playability = response.optJSONObject("playabilityStatus")
                 val status = playability?.optString("status").orEmpty()
                 if (status != "OK") {
@@ -285,7 +287,7 @@ class NineTailMusicService : MediaSessionService() {
                 for ((_, format) in ordered) {
                     val itag = format.optInt("itag", -1)
                     val url = try {
-                        resolveFormatUrl(format, videoId)
+                        resolveFormatUrl(format, videoId, client, poToken)
                     } catch (e: Exception) {
                         Log.w(TAG, "Could not decipher itag=$itag for ${client.name}", e)
                         null
@@ -313,7 +315,8 @@ class NineTailMusicService : MediaSessionService() {
     private fun requestPlayer(
         videoId: String,
         client: StreamClient,
-        signatureTimestamp: Int?
+        signatureTimestamp: Int?,
+        poToken: String?
     ): JSONObject {
         val clientContext = JSONObject()
             .put("clientName", client.name)
@@ -345,6 +348,13 @@ class NineTailMusicService : MediaSessionService() {
             .put("contentCheckOk", true)
             .put("racyCheckOk", true)
 
+        // Velune sends a service-integrity content token for clients that
+        // require it; omitting this field can produce URLs that immediately
+        // fail media validation even though player API returned formats.
+        if (!poToken.isNullOrBlank()) {
+            body.put("serviceIntegrityDimensions", JSONObject().put("poToken", poToken))
+        }
+
         if (client.signatureTimestamp && signatureTimestamp != null) {
             body.put("playbackContext", JSONObject().put(
                 "contentPlaybackContext",
@@ -374,7 +384,12 @@ class NineTailMusicService : MediaSessionService() {
         }
     }
 
-    private fun resolveFormatUrl(format: JSONObject, videoId: String): String? {
+    private fun resolveFormatUrl(
+        format: JSONObject,
+        videoId: String,
+        client: StreamClient,
+        poToken: String?
+    ): String? {
         val direct = format.optString("url").takeIf { it.isNotBlank() && it != "null" }
         val rawUrl = if (direct != null) {
             direct
@@ -394,25 +409,39 @@ class NineTailMusicService : MediaSessionService() {
                 .build().toString()
         }
 
-        return runCatching {
-            YoutubeJavaScriptPlayerManager
+        val decipheredUrl = runCatching {
+            var resolved = YoutubeJavaScriptPlayerManager
                 .getUrlWithThrottlingParameterDeobfuscated(videoId, rawUrl)
+            // Match Velune's NewPipeUtils.getStreamUrl: append GVS proof token
+            // to the resolved media URL for service-integrity clients.
+            if (!poToken.isNullOrBlank() && !resolved.contains("pot=")) {
+                resolved += (if (resolved.contains("?")) "&" else "?") +
+                    "pot=" + Uri.encode(poToken)
+            }
+            resolved
         }.getOrElse { error ->
             Log.w(TAG, "Throttling parameter decipher failed; using signature-resolved URL", error)
             rawUrl
         }
+        return patchStreamClient(decipheredUrl, client)
     }
 
-    private fun patchClientVersion(url: String, clientVersion: String): String {
-        if (!url.contains("cver=")) return url
-        return url.replace(Regex("cver=[^&]+"), "cver=$clientVersion")
+    private fun patchStreamClient(url: String, client: StreamClient): String {
+        val parsed = url.toHttpUrlOrNull()
+            ?: throw IllegalArgumentException("Invalid resolved media URL")
+        val builder = parsed.newBuilder()
+            .setQueryParameter("c", client.name)
+        if (parsed.queryParameter("cver") != null) {
+            builder.setQueryParameter("cver", client.version)
+        }
+        return builder.build().toString()
     }
 
     private fun validateStream(url: String, client: StreamClient): Boolean {
         return try {
-            val clientParam = Uri.parse(url).getQueryParameter("c").orEmpty()
-            val ua = userAgentFor(clientParam).ifBlank { client.userAgent }
-            val ranges = if (isWebClient(clientParam)) {
+            // Use the exact client that produced this URL. Do not infer a
+            // fallback User-Agent from a missing c= parameter.
+            val ranges = if (isWebClient(client.name)) {
                 listOf("bytes=0-0", "bytes=262144-262145", "bytes=1048576-1048577")
             } else {
                 listOf("bytes=0-0")
@@ -421,15 +450,15 @@ class NineTailMusicService : MediaSessionService() {
                 val request = OkRequest.Builder()
                     .url(url)
                     .get()
-                    .header("User-Agent", ua)
+                    .header("User-Agent", client.userAgent)
                     .header("Range", range)
                     .apply {
                         when {
-                            isWebClient(clientParam) -> {
+                            isWebClient(client.name) -> {
                                 header("Origin", MUSIC_ORIGIN)
                                 header("Referer", "$MUSIC_ORIGIN/")
                             }
-                            isTvClient(clientParam) -> {
+                            isTvClient(client.name) -> {
                                 header("Origin", YOUTUBE_ORIGIN)
                                 header("Referer", "$YOUTUBE_ORIGIN/tv")
                             }
@@ -480,6 +509,22 @@ class NineTailMusicService : MediaSessionService() {
             StreamClient("WEB", "2.20260114.00.00", "1", webUa),
             StreamClient("TVHTML5", "7.20260114.00.00", "7", TV_HTML5_UA,
                 signatureTimestamp = true)
+        )
+    }
+
+    private fun serviceIntegrityToken(client: StreamClient, videoId: String): String? {
+        val name = client.name.uppercase()
+        val needsToken = name in setOf(
+            "WEB", "WEB_REMIX", "WEB_CREATOR", "MWEB",
+            "WEB_EMBEDDED_PLAYER", "TVHTML5",
+            "TVHTML5_SIMPLY_EMBEDDED_PLAYER", "TVHTML5_SIMPLY"
+        )
+        if (!needsToken) return null
+        // Same cold-start fallback used by Velune when visitorData is not
+        // available. The token is supplied both to player and GVS requests.
+        return NineTailPoToken.generateContentToken(
+            "dummy_visitor_data_for_token",
+            videoId
         )
     }
 
