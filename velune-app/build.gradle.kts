@@ -27,7 +27,9 @@ android {
     }
     sourceSets {
         getByName("main") {
-            java.srcDir(rootProject.file("third_party/Velune/app/src/main/kotlin"))
+            java.srcDir(fileTree(rootProject.file("third_party/Velune/app/src/main/kotlin")) {
+                exclude("com/nikhil/yt/App.kt")
+            })
             res.srcDir(rootProject.file("third_party/Velune/app/src/main/res"))
             assets.srcDir(rootProject.file("third_party/Velune/app/src/main/assets"))
             jniLibs.srcDir(rootProject.file("third_party/Velune/app/src/main/jniLibs"))
@@ -38,7 +40,8 @@ android {
 }
 
 kotlin { jvmToolchain(21) }
-ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+// Reuse the complete upstream Room history so every declared auto-migration can be generated.
+ksp { arg("room.schemaLocation", rootProject.file("third_party/Velune/app/schemas").absolutePath) }
 
 dependencies {
     implementation(libs.guava)
