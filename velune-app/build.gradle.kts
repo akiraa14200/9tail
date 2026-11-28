@@ -121,6 +121,11 @@ dependencies {
     testImplementation(libs.junit)
 }
 
+// KSP reads the same staged source directory; declare the producer dependency explicitly.
+tasks.matching { it.name.startsWith("ksp") }.configureEach {
+    dependsOn(prepareVeluneKotlinSources)
+}
+
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     dependsOn(prepareVeluneKotlinSources)
     compilerOptions {
