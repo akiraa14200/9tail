@@ -37,6 +37,7 @@ import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerManager
 import java.net.Proxy
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -44,6 +45,7 @@ class NineTailMusicService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
     private val resolver = Executors.newSingleThreadExecutor()
+    private val streamClientByUrl = ConcurrentHashMap<String, StreamClient>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val streamHttp by lazy {
         OkHttpClient.Builder()
@@ -54,16 +56,20 @@ class NineTailMusicService : MediaSessionService() {
             .readTimeout(45, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 val request = chain.request()
-                val client = request.url.queryParameter("c").orEmpty()
+                val url = request.url.toString()
+                val resolvedClient = streamClientByUrl[url]
+                val client = resolvedClient?.name ?: request.url.queryParameter("c").orEmpty()
                 val builder = request.newBuilder()
-                if (client.isNotBlank()) {
-                    builder.header("User-Agent", userAgentFor(client))
-                    when (client.uppercase()) {
-                        "WEB_REMIX", "WEB", "WEB_CREATOR", "MWEB", "WEB_EMBEDDED_PLAYER" -> {
+                if (resolvedClient != null || client.isNotBlank()) {
+                    builder.header("User-Agent", resolvedClient?.userAgent ?: userAgentFor(client))
+                    when {
+                        resolvedClient?.let { isWebClient(it.name) } == true ||
+                            client.equals("WEB_REMIX", true) || client.equals("WEB", true) ||
+                            client.equals("WEB_CREATOR", true) -> {
                             builder.header("Origin", MUSIC_ORIGIN)
                             builder.header("Referer", "$MUSIC_ORIGIN/")
                         }
-                        "TVHTML5", "TVHTML5_SIMPLY_EMBEDDED_PLAYER", "TVHTML5_SIMPLY" -> {
+                        resolvedClient?.let { isTvClient(it.name) } == true || isTvClient(client) -> {
                             builder.header("Origin", YOUTUBE_ORIGIN)
                             builder.header("Referer", "$YOUTUBE_ORIGIN/tv")
                         }
@@ -298,6 +304,8 @@ class NineTailMusicService : MediaSessionService() {
                         failures += "${client.name}/itag=$itag: stream URL validation failed"
                         continue
                     }
+                    if (streamClientByUrl.size > 32) streamClientByUrl.clear()
+                    streamClientByUrl[patched] = client
                     return ResolvedStream(patched, client.name, itag)
                 }
                 failures += "${client.name}: all audio formats failed URL resolution/validation"
@@ -409,9 +417,10 @@ class NineTailMusicService : MediaSessionService() {
                 .build().toString()
         }
 
-        // Velune retries throttling deciphering and falls back to the signed
-        // URL if the n-parameter transform is unavailable. The GVS token is
-        // appended after that fallback so it is never accidentally dropped.
+        // Match Velune's NewPipeUtils: decipher the throttling parameter,
+        // but do not reuse the player service-integrity token as a GVS token.
+        // Velune only appends a GVS pot= value when a separate GVS token is
+        // explicitly available in its playback-auth state.
         val decipheredUrl = runCatching {
             YoutubeJavaScriptPlayerManager
                 .getUrlWithThrottlingParameterDeobfuscated(videoId, rawUrl)
@@ -419,22 +428,14 @@ class NineTailMusicService : MediaSessionService() {
             Log.w(TAG, "Throttling parameter decipher failed; using signature-resolved URL", error)
             rawUrl
         }
-        val tokenizedUrl = if (!poToken.isNullOrBlank() && !decipheredUrl.contains("pot=")) {
-            decipheredUrl + (if (decipheredUrl.contains("?")) "&" else "?") +
-                "pot=" + Uri.encode(poToken)
-        } else decipheredUrl
-        return patchStreamClient(tokenizedUrl, client)
+        return patchClientVersion(decipheredUrl, client.version)
     }
 
-    private fun patchStreamClient(url: String, client: StreamClient): String {
+    private fun patchClientVersion(url: String, clientVersion: String): String {
         val parsed = url.toHttpUrlOrNull()
             ?: throw IllegalArgumentException("Invalid resolved media URL")
-        val builder = parsed.newBuilder()
-            .setQueryParameter("c", client.name)
-        if (parsed.queryParameter("cver") != null) {
-            builder.setQueryParameter("cver", client.version)
-        }
-        return builder.build().toString()
+        if (parsed.queryParameter("cver") == null) return url
+        return parsed.newBuilder().setQueryParameter("cver", clientVersion).build().toString()
     }
 
     private fun validateStream(url: String, client: StreamClient): Boolean {
