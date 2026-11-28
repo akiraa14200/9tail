@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.Copy
+
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
@@ -5,6 +7,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.dagger.hilt.android")
     id("com.google.devtools.ksp")
+}
+
+// Stage upstream Kotlin sources into a generated directory while excluding its
+// original @HiltAndroidApp Application. The host app supplies the Hilt subclass.
+val veluneKotlinSources = layout.buildDirectory.dir("generated/velune-kotlin")
+val prepareVeluneKotlinSources by tasks.registering(Copy::class) {
+    from(rootProject.file("third_party/Velune/app/src/main/kotlin"))
+    into(veluneKotlinSources)
+    exclude("com/nikhil/yt/App.kt")
 }
 
 android {
@@ -27,10 +38,7 @@ android {
     }
     sourceSets {
         getByName("main") {
-            java {
-                srcDir(rootProject.file("third_party/Velune/app/src/main/kotlin"))
-                exclude("com/nikhil/yt/App.kt")
-            }
+            java.srcDir(veluneKotlinSources)
             res.srcDir(rootProject.file("third_party/Velune/app/src/main/res"))
             assets.srcDir(rootProject.file("third_party/Velune/app/src/main/assets"))
             jniLibs.srcDir(rootProject.file("third_party/Velune/app/src/main/jniLibs"))
@@ -114,6 +122,7 @@ dependencies {
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    dependsOn(prepareVeluneKotlinSources)
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
         freeCompilerArgs.add("-Xannotation-default-target=param-property")
