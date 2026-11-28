@@ -17,6 +17,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+        buildConfigField("String", "LASTFM_API_KEY", "\"\")
+        buildConfigField("String", "LASTFM_SECRET", "\"\")
     }
 
     buildTypes {
@@ -43,12 +45,11 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
-    // The @HiltAndroidApp entry point must live in the host application module.
-    sourceSets.getByName("main").java.srcDir(
-        rootProject.file("third_party/Velune/app/src/main/kotlin/com/nikhil/yt/App.kt")
-    )
 
     splits {
         abi {
@@ -95,7 +96,9 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("io.coil-kt.coil3:coil-compose:3.3.0")
+    implementation("io.coil-kt.coil3:coil-compose:3.4.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.4.0")
+    implementation("androidx.datastore:datastore-preferences:1.2.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // Online playback stack only; no download/offline modules included.
