@@ -27,6 +27,12 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -63,6 +69,10 @@ class VeluneMusicPanelView(context: Context) : AbstractComposeView(context) {
     var playPauseListener: VeluneActionListener? = null
     var closeListener: VeluneActionListener? = null
     var playlistListener: VelunePlaylistListener? = null
+    var shuffleListener: VeluneActionListener? = null
+    var repeatListener: VeluneActionListener? = null
+    var nextListener: VeluneActionListener? = null
+    var previousListener: VeluneActionListener? = null
 
     private var results by mutableStateOf<List<VeluneTrack>>(emptyList())
     private var liked by mutableStateOf<List<VeluneTrack>>(emptyList())
@@ -72,6 +82,7 @@ class VeluneMusicPanelView(context: Context) : AbstractComposeView(context) {
     private var loading by mutableStateOf(false)
     private var errorText by mutableStateOf("")
     private var activeTab by mutableIntStateOf(0)
+    private var expandedPlayer by mutableStateOf(false)
 
     fun updateResults(value: List<VeluneTrack>) { results = value; loading = false }
     fun updateLiked(value: List<VeluneTrack>) { liked = value }
@@ -101,6 +112,7 @@ class VeluneMusicPanelView(context: Context) : AbstractComposeView(context) {
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
                     .background(Brush.verticalGradient(listOf(Color(0xF5283448), bg, Color(0xF2141B27))))
                     .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(28.dp))
+                    .heightIn(max = if (expandedPlayer) 820.dp else 535.dp)
                     .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,6 +175,24 @@ class VeluneMusicPanelView(context: Context) : AbstractComposeView(context) {
                             tint = if (currentLiked) Color(0xFFFF7893) else Color(0xFFADB9CB),
                             modifier = Modifier.size(22.dp)
                         )
+                    }
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { expandedPlayer = !expandedPlayer }) {
+                        Text(if (expandedPlayer) "Collapse player" else "Open full player", color = accent)
+                        Icon(if (expandedPlayer) Icons.Default.ExpandMore else Icons.Default.ExpandLess, null, tint = accent)
+                    }
+                }
+                if (expandedPlayer) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { shuffleListener?.onAction() }) { Icon(Icons.Default.Shuffle, "Shuffle", tint = accent) }
+                        IconButton(onClick = { previousListener?.onAction() }) { Icon(Icons.Default.SkipPrevious, "Previous", tint = Color.White, modifier = Modifier.size(30.dp)) }
+                        IconButton(onClick = { playPauseListener?.onAction() }) {
+                            Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Play or pause", tint = accent, modifier = Modifier.size(38.dp))
+                        }
+                        IconButton(onClick = { nextListener?.onAction() }) { Icon(Icons.Default.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(30.dp)) }
+                        IconButton(onClick = { repeatListener?.onAction() }) { Icon(Icons.Default.Repeat, "Repeat", tint = accent) }
                     }
                 }
 
