@@ -137,7 +137,7 @@ class NineTailMusicService : MediaSessionService() {
                     .setArtworkUri(item.optString("thumbnail").takeIf { it.startsWith("https://") }?.let(Uri::parse))
                     .build()
                 android.os.Handler(mainLooper).post {
-                    if (token != requestToken || isDestroyed) return@post
+                    if (token != requestToken) return@post
                     val media = MediaItem.Builder()
                         .setMediaId(videoId)
                         .setUri(resolved.url)
@@ -152,7 +152,7 @@ class NineTailMusicService : MediaSessionService() {
             } catch (error: Exception) {
                 android.util.Log.e(TAG, "Unable to resolve playable stream for $videoId", error)
                 android.os.Handler(mainLooper).post {
-                    if (token == requestToken && !isDestroyed) {
+                    if (token == requestToken) {
                         if (::player.isInitialized) {
                             player.pause()
                             player.clearMediaItems()
