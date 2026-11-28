@@ -655,9 +655,12 @@ public final class BrowserActivity extends Activity {
                             metaParams.topMargin = dp(3);
                             info.addView(meta, metaParams);
                             result.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
-                            TextView open = text("Open ›", 11, BLUE, true);
+                            TextView open = text("▶ Play", 11, BLUE, true);
                             result.addView(open);
-                            result.setOnClickListener(v -> showBrowser(item.openUrl()));
+                            result.setOnClickListener(v -> {
+                                if ("SONG".equals(item.kind)) startMusicPlayback(found, found.indexOf(item));
+                                else showBrowser(item.openUrl());
+                            });
                             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
                             itemParams.bottomMargin = dp(6);
                             results.addView(result, itemParams);
@@ -685,6 +688,30 @@ public final class BrowserActivity extends Activity {
         params.setMargins(dp(14), 0, dp(14), dp(94));
         content.addView(panel, params);
         musicPanelExpanded = true;
+    }
+
+    private JSONObject musicItemJson(VeluneMusicSearch.Item item) {
+        JSONObject json = new JSONObject();
+        try { json.put("id", item.id); json.put("title", item.title); json.put("artist", item.subtitle); json.put("thumbnail", item.thumbnail); } catch (Exception ignored) { }
+        return json;
+    }
+
+    private void startMusicPlayback(List<VeluneMusicSearch.Item> items, int selectedIndex) {
+        JSONArray queue = new JSONArray();
+        int target = 0;
+        for (int i = 0; i < items.size(); i++) {
+            VeluneMusicSearch.Item item = items.get(i);
+            if (!"SONG".equals(item.kind)) continue;
+            if (i == selectedIndex) target = queue.length();
+            queue.put(musicItemJson(item));
+        }
+        if (queue.length() == 0) return;
+        Intent intent = new Intent(this, app.ninetail.browser.music.NineTailMusicService.class);
+        intent.setAction(app.ninetail.browser.music.NineTailMusicService.ACTION_PLAY_QUEUE);
+        intent.putExtra(app.ninetail.browser.music.NineTailMusicService.EXTRA_QUEUE, queue.toString());
+        intent.putExtra(app.ninetail.browser.music.NineTailMusicService.EXTRA_INDEX, target);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
+        Toast.makeText(this, "Starting online playback…", Toast.LENGTH_SHORT).show();
     }
 
     private void loadAddress() {
