@@ -14,8 +14,8 @@ android {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
         buildConfigField("String", "ARCHITECTURE", "\"universal\"")
-        buildConfigField("String", "LASTFM_API_KEY", "\"\")
-        buildConfigField("String", "LASTFM_SECRET", "\"\")
+        buildConfigField("String", "LASTFM_API_KEY", "\"\"")
+        buildConfigField("String", "LASTFM_SECRET", "\"\"")
         buildConfigField("int", "VERSION_CODE", "10")
         buildConfigField("String", "VERSION_NAME", "\"1.1.2\"")
     }
@@ -28,7 +28,6 @@ android {
     sourceSets {
         getByName("main") {
             java.srcDir(rootProject.file("third_party/Velune/app/src/main/kotlin"))
-            java.exclude("com/nikhil/yt/App.kt")
             res.srcDir(rootProject.file("third_party/Velune/app/src/main/res"))
             assets.srcDir(rootProject.file("third_party/Velune/app/src/main/assets"))
             jniLibs.srcDir(rootProject.file("third_party/Velune/app/src/main/jniLibs"))
