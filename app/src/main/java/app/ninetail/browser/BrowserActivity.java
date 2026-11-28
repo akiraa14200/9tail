@@ -88,6 +88,9 @@ public final class BrowserActivity extends Activity {
     private int previousRequestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private boolean fullscreenOrientationSaved;
     private boolean musicPanelExpanded;
+    private static final String MUSIC_PREFS = "nine_tail_music";
+    private static final String LIKED_KEY = "liked_tracks_v1";
+    private static final String PLAYLISTS_KEY = "playlists_v1";
     private float musicDownX, musicDownY, musicStartX, musicStartY;
     private boolean musicDragging;
     private static final int LEGACY_FULLSCREEN_FLAGS =
@@ -589,6 +592,19 @@ public final class BrowserActivity extends Activity {
         subtitleParams.topMargin = dp(5);
         panel.addView(subtitle, subtitleParams);
 
+        LinearLayout libraryActions = row();
+        Button likedButton = smallButton("♥  Liked");
+        likedButton.setOnClickListener(v -> showLikedSongs());
+        libraryActions.addView(likedButton, new LinearLayout.LayoutParams(0, dp(38), 1));
+        View actionGap = new View(this);
+        libraryActions.addView(actionGap, new LinearLayout.LayoutParams(dp(8), 1));
+        Button playlistButton = smallButton("♫  Playlists");
+        playlistButton.setOnClickListener(v -> showPlaylistManager());
+        libraryActions.addView(playlistButton, new LinearLayout.LayoutParams(0, dp(38), 1));
+        LinearLayout.LayoutParams libraryParams = new LinearLayout.LayoutParams(-1, -2);
+        libraryParams.topMargin = dp(12);
+        panel.addView(libraryActions, libraryParams);
+
         LinearLayout searchRow = row();
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
         EditText query = new EditText(this);
@@ -655,12 +671,24 @@ public final class BrowserActivity extends Activity {
                             metaParams.topMargin = dp(3);
                             info.addView(meta, metaParams);
                             result.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
-                            TextView open = text("▶ Play", 11, BLUE, true);
-                            result.addView(open);
-                            result.setOnClickListener(v -> {
-                                if ("SONG".equals(item.kind)) startMusicPlayback(found, found.indexOf(item));
-                                else showBrowser(item.openUrl());
-                            });
+                            if ("SONG".equals(item.kind)) {
+                                Button like = smallButton(isLiked(item.id) ? "♥" : "♡");
+                                like.setOnClickListener(v -> like.setText(toggleLiked(item) ? "♥" : "♡"));
+                                result.addView(like, new LinearLayout.LayoutParams(dp(38), dp(36)));
+                                Button add = smallButton("+");
+                                add.setOnClickListener(v -> addToPlaylist(item));
+                                LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(dp(38), dp(36));
+                                addParams.leftMargin = dp(5);
+                                result.addView(add, addParams);
+                                TextView play = text("▶", 12, BLUE, true);
+                                play.setGravity(Gravity.CENTER);
+                                result.addView(play, new LinearLayout.LayoutParams(dp(30), dp(36)));
+                                result.setOnClickListener(v -> startMusicPlayback(found, found.indexOf(item)));
+                            } else {
+                                TextView open = text("Open ›", 11, BLUE, true);
+                                result.addView(open);
+                                result.setOnClickListener(v -> showBrowser(item.openUrl()));
+                            }
                             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
                             itemParams.bottomMargin = dp(6);
                             results.addView(result, itemParams);
@@ -712,6 +740,137 @@ public final class BrowserActivity extends Activity {
         intent.putExtra(app.ninetail.browser.music.NineTailMusicService.EXTRA_INDEX, target);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
         Toast.makeText(this, "Starting online playback…", Toast.LENGTH_SHORT).show();
+    }
+
+    private JSONArray readMusicArray(String key) {
+        try {
+            return new JSONArray(getSharedPreferences(MUSIC_PREFS, MODE_PRIVATE).getString(key, "[]"));
+        } catch (Exception error) {
+            return new JSONArray();
+        }
+    }
+
+    private boolean isLiked(String id) {
+        JSONArray items = readMusicArray(LIKED_KEY);
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item != null && id.equals(item.optString("id"))) return true;
+        }
+        return false;
+    }
+
+    private boolean toggleLiked(VeluneMusicSearch.Item item) {
+        JSONArray old = readMusicArray(LIKED_KEY);
+        JSONArray updated = new JSONArray();
+        boolean removed = false;
+        for (int i = 0; i < old.length(); i++) {
+            JSONObject entry = old.optJSONObject(i);
+            if (entry == null) continue;
+            if (item.id.equals(entry.optString("id"))) removed = true;
+            else updated.put(entry);
+        }
+        if (!removed) updated.put(musicItemJson(item));
+        getSharedPreferences(MUSIC_PREFS, MODE_PRIVATE).edit().putString(LIKED_KEY, updated.toString()).apply();
+        return !removed;
+    }
+
+    private void showLikedSongs() {
+        JSONArray items = readMusicArray(LIKED_KEY);
+        if (items.length() == 0) {
+            new AlertDialog.Builder(this).setTitle("Liked Songs").setMessage("Your liked tracks will appear here.")
+                .setPositiveButton("OK", null).show();
+            return;
+        }
+        String[] labels = new String[items.length()];
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            labels[i] = item == null ? "Unknown track" : item.optString("title", "Unknown track");
+        }
+        new AlertDialog.Builder(this).setTitle("Liked Songs").setItems(labels, (d, which) -> startSavedQueue(items, which))
+            .setNegativeButton("Close", null).show();
+    }
+
+    private void startSavedQueue(JSONArray items, int index) {
+        Intent intent = new Intent(this, app.ninetail.browser.music.NineTailMusicService.class);
+        intent.setAction(app.ninetail.browser.music.NineTailMusicService.ACTION_PLAY_QUEUE);
+        intent.putExtra(app.ninetail.browser.music.NineTailMusicService.EXTRA_QUEUE, items.toString());
+        intent.putExtra(app.ninetail.browser.music.NineTailMusicService.EXTRA_INDEX, index);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
+    }
+
+    private void showPlaylistManager() {
+        JSONArray names = readMusicArray(PLAYLISTS_KEY);
+        String[] labels = new String[names.length()];
+        for (int i = 0; i < names.length(); i++) labels[i] = names.optString(i);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Playlists")
+            .setItems(labels, (d, which) -> showPlaylistTracks(names.optString(which)))
+            .setNegativeButton("Close", null).setNeutralButton("New playlist", null).create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> createPlaylist()));
+        dialog.show();
+    }
+
+    private void createPlaylist() {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setHint("Playlist name");
+        new AlertDialog.Builder(this).setTitle("Create playlist").setView(input)
+            .setNegativeButton("Cancel", null).setPositiveButton("Create", (d, which) -> {
+                String name = input.getText().toString().trim();
+                if (name.isEmpty()) return;
+                JSONArray names = readMusicArray(PLAYLISTS_KEY);
+                for (int i = 0; i < names.length(); i++) {
+                    if (name.equalsIgnoreCase(names.optString(i))) {
+                        Toast.makeText(this, "Playlist already exists.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                }
+                names.put(name);
+                getSharedPreferences(MUSIC_PREFS, MODE_PRIVATE).edit()
+                    .putString(PLAYLISTS_KEY, names.toString()).putString("playlist_" + name, "[]").apply();
+            }).show();
+    }
+
+    private void addToPlaylist(VeluneMusicSearch.Item item) {
+        JSONArray names = readMusicArray(PLAYLISTS_KEY);
+        if (names.length() == 0) {
+            new AlertDialog.Builder(this).setMessage("Create a playlist first?")
+                .setNegativeButton("Cancel", null).setPositiveButton("Create", (d, w) -> createPlaylist()).show();
+            return;
+        }
+        String[] labels = new String[names.length()];
+        for (int i = 0; i < names.length(); i++) labels[i] = names.optString(i);
+        new AlertDialog.Builder(this).setTitle("Add to playlist").setItems(labels, (d, which) -> {
+            String name = names.optString(which);
+            JSONArray tracks = readMusicArray("playlist_" + name);
+            boolean exists = false;
+            for (int i = 0; i < tracks.length(); i++) {
+                JSONObject track = tracks.optJSONObject(i);
+                if (track != null && item.id.equals(track.optString("id"))) exists = true;
+            }
+            if (!exists) tracks.put(musicItemJson(item));
+            getSharedPreferences(MUSIC_PREFS, MODE_PRIVATE).edit().putString("playlist_" + name, tracks.toString()).apply();
+            Toast.makeText(this, exists ? "Already in playlist." : "Added to " + name, Toast.LENGTH_SHORT).show();
+        }).show();
+    }
+
+    private void showPlaylistTracks(String name) {
+        JSONArray tracks = readMusicArray("playlist_" + name);
+        String[] labels = new String[tracks.length()];
+        for (int i = 0; i < tracks.length(); i++) {
+            JSONObject track = tracks.optJSONObject(i);
+            labels[i] = track == null ? "Unknown track" : track.optString("title", "Unknown track");
+        }
+        new AlertDialog.Builder(this).setTitle(name).setItems(labels, (d, which) -> startSavedQueue(tracks, which))
+            .setNegativeButton("Close", null).setNeutralButton("Delete playlist", (d, w) -> {
+                JSONArray names = readMusicArray(PLAYLISTS_KEY);
+                JSONArray keep = new JSONArray();
+                for (int i = 0; i < names.length(); i++) {
+                    String existing = names.optString(i);
+                    if (!existing.equals(name)) keep.put(existing);
+                }
+                getSharedPreferences(MUSIC_PREFS, MODE_PRIVATE).edit()
+                    .putString(PLAYLISTS_KEY, keep.toString()).remove("playlist_" + name).apply();
+            }).show();
     }
 
     private void loadAddress() {
