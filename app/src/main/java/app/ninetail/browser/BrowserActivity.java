@@ -632,7 +632,7 @@ public final class BrowserActivity extends Activity {
             addToPlaylist(item);
             panel.setPlaylists(readPlaylistNames());
         });
-        panel.setPlaylistListener( name -> showPlaylistTracks(name);
+        panel.setPlaylistListener(name -> showPlaylistTracks(name));
         panel.setPlayPauseListener( () -> {
             Intent intent = new Intent(this, app.ninetail.browser.music.NineTailMusicService.class);
             intent.setAction(app.ninetail.browser.music.NineTailMusicService.ACTION_TOGGLE);
