@@ -66,7 +66,9 @@ android {
             "META-INF/LGPL2.1",
             "META-INF/DEPENDENCIES",
             "META-INF/LICENSE*",
-            "META-INF/NOTICE*"
+            "META-INF/NOTICE*",
+            // Duplicate documentation shipped by both Kuromoji modules.
+            "META-INF/CONTRIBUTORS.md"
         )
     }
 }
