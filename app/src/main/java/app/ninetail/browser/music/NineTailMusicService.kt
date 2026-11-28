@@ -330,11 +330,15 @@ class NineTailMusicService : MediaSessionService() {
         poToken: String?
     ): JSONObject {
         val visitorData = MusicVisitorData.value
+        // Velune builds locale from the Android device locale rather than
+        // hard-coding en/IN. Keep the player context identical to its
+        // YouTubeClient.toContext(locale, visitorData, dataSyncId).
+        val locale = java.util.Locale.getDefault()
         val clientContext = JSONObject()
             .put("clientName", client.name)
             .put("clientVersion", client.version)
-            .put("hl", "en")
-            .put("gl", "IN")
+            .put("hl", locale.toLanguageTag())
+            .put("gl", locale.country.ifBlank { "US" })
         if (!visitorData.isNullOrBlank()) {
             clientContext.put("visitorData", visitorData)
         }
@@ -386,7 +390,8 @@ class NineTailMusicService : MediaSessionService() {
             .header("X-YouTube-Client-Version", client.version)
             .header("X-Origin", MUSIC_ORIGIN)
             .apply { if (!visitorData.isNullOrBlank()) header("X-Goog-Visitor-Id", visitorData) }
-            .header("Origin", MUSIC_ORIGIN)
+            // InnerTube's upstream Velune client sends X-Origin + Referer;
+            // it does not add a browser Origin header to /player requests.
             .header("Referer", "$MUSIC_ORIGIN/")
             .header("User-Agent", client.userAgent)
             .build()
