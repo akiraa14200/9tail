@@ -225,7 +225,8 @@ class NineTailMusicService : MediaSessionService() {
         val deviceModel: String? = null,
         val androidSdkVersion: String? = null,
         val signatureTimestamp: Boolean = false,
-        val embedded: Boolean = false
+        val embedded: Boolean = false,
+        val loginRequired: Boolean = false
     )
 
     /*
@@ -245,6 +246,10 @@ class NineTailMusicService : MediaSessionService() {
         val failures = mutableListOf<String>()
 
         for (client in clients) {
+            if (client.loginRequired) {
+                failures += "${client.name}: skipped because this client requires account authentication"
+                continue
+            }
             try {
                 val poToken = serviceIntegrityToken(client, videoId)
                 val response = requestPlayer(videoId, client, signatureTimestamp, poToken)
@@ -504,14 +509,10 @@ class NineTailMusicService : MediaSessionService() {
     }
 
     private fun playbackClients(): List<StreamClient> {
-        // Match Velune's default PlayerStreamClient.ANDROID_VR preference:
-        // it deliberately aliases the preferred client to IOS because the
-        // VR client is currently more frequently bot-blocked.
+        // Ordered fallback strategy aligned with Velune's YTPlayerUtils.
         return listOf(
-            // Match Velune's IOS YouTubeClient exactly. Its IOS context only
-            // supplies osVersion; do not add unsupported device metadata.
-            StreamClient("IOS", "19.29.1", "5", IOS_UA,
-                osVersion = "17.5.1.21F90"),
+            StreamClient("IOS", "19.29.1", "5", IOS_UA, osVersion = "17.5.1.21F90"),
+            StreamClient("ANDROID", "21.10.38", "3", ANDROID_UA, signatureTimestamp = true),
             StreamClient("ANDROID_MUSIC", "7.27.52", "21", ANDROID_MUSIC_UA,
                 osName = "Android", osVersion = "15", deviceMake = "Google",
                 deviceModel = "Pixel 9 Pro", androidSdkVersion = "35", signatureTimestamp = true),
@@ -521,15 +522,37 @@ class NineTailMusicService : MediaSessionService() {
             StreamClient("IOS_MUSIC", "7.27.0", "26", IOS_MUSIC_UA,
                 osName = "iOS", osVersion = "17.5.1.21F90", deviceMake = "Apple",
                 deviceModel = "iPhone16,2"),
+            StreamClient("TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", TV_UA,
+                signatureTimestamp = true, embedded = true, loginRequired = true),
+            StreamClient("ANDROID_VR", "1.61.48", "28", ANDROID_VR_161_UA,
+                osName = "Android", osVersion = "12", deviceMake = "Oculus",
+                deviceModel = "Quest 3", androidSdkVersion = "32"),
+            StreamClient("ANDROID_VR", "1.43.32", "28", ANDROID_VR_143_UA,
+                osName = "Android", osVersion = "12", deviceMake = "Oculus",
+                deviceModel = "Quest 3", androidSdkVersion = "32"),
             StreamClient("ANDROID_CREATOR", "23.47.101", "14", ANDROID_CREATOR_UA,
                 osName = "Android", osVersion = "15", deviceMake = "Google",
                 deviceModel = "Pixel 9 Pro Fold", androidSdkVersion = "35", signatureTimestamp = true),
+            StreamClient("ANDROID_TESTSUITE", "1.9", "30", ANDROID_TESTSUITE_UA,
+                osName = "Android", osVersion = "15", deviceMake = "Google",
+                deviceModel = "Pixel 9 Pro", androidSdkVersion = "35"),
             StreamClient("ANDROID_UNPLUGGED", "8.49.0", "29", ANDROID_UNPLUGGED_UA,
                 osName = "Android", osVersion = "15", deviceMake = "Google",
                 deviceModel = "Pixel 9 Pro", androidSdkVersion = "35", signatureTimestamp = true),
+            StreamClient("IOS", "19.22.3", "5", IPADOS_UA,
+                osName = "iPadOS", osVersion = "17.7.10.21H450", deviceMake = "Apple",
+                deviceModel = "iPad7,6"),
+            StreamClient("VISIONOS", "0.1", "101", VISIONOS_UA,
+                osName = "visionOS", osVersion = "1.3.21O771", deviceMake = "Apple",
+                deviceModel = "RealityDevice14,1"),
+            StreamClient("TVHTML5", "7.20260114.00.00", "7", TV_HTML5_UA,
+                signatureTimestamp = true, loginRequired = true),
+            StreamClient("MWEB", "2.20260114.00.00", "2", MWEB_UA),
+            StreamClient("WEB", "2.20260114.00.00", "1", WEB_UA),
+            StreamClient("WEB_CREATOR", "1.20260114.00.00", "62", WEB_UA,
+                signatureTimestamp = true, loginRequired = true),
             StreamClient("WEB_REMIX", "1.20260114.01.00", "67", WEB_UA,
-                signatureTimestamp = true),
-            StreamClient("WEB", "2.20260114.00.00", "1", WEB_UA)
+                signatureTimestamp = true)
         )
     }
 
@@ -659,6 +682,12 @@ class NineTailMusicService : MediaSessionService() {
         private const val ANDROID_VR_UA = "com.google.android.apps.youtube.vr.oculus/1.37 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/107.0.5284.2)"
         private const val ANDROID_UNPLUGGED_UA = "com.google.android.apps.youtube.unplugged/8.49.0 (Linux; U; Android 15; en_US; Pixel 9 Pro; Build/AP4A.250205.002; Cronet/132.0.6834.79) gzip"
         private const val ANDROID_CREATOR_UA = "com.google.android.apps.youtube.creator/23.47.101 (Linux; U; Android 15; en_US; Pixel 9 Pro Fold; Build/AP3A.241005.015.A2; Cronet/132.0.6779.0)"
+        private const val ANDROID_VR_161_UA = "com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/132.0.6808.3)"
+        private const val ANDROID_VR_143_UA = "com.google.android.apps.youtube.vr.oculus/1.43.32 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/107.0.5284.2)"
+        private const val ANDROID_TESTSUITE_UA = "com.google.android.youtube/1.9 (Linux; U; Android 15; en_US; Pixel 9 Pro; Build/AP4A.250205.002) gzip"
+        private const val IPADOS_UA = "com.google.ios.youtube/19.22.3 (iPad7,6; U; CPU iPadOS 17_7_10 like Mac OS X; en-US)"
+        private const val VISIONOS_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+        private const val MWEB_UA = "Mozilla/5.0 (Linux; Android 15; Pixel 9 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36"
         private const val TV_UA = "Mozilla/5.0 (PlayStation; PlayStation 4/12.02) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15"
         private const val TV_HTML5_UA = "Mozilla/5.0(SMART-TV; Linux; Tizen 4.0.0.2) AppleWebkit/605.1.15 (KHTML, like Gecko) SamsungBrowser/9.2 TV Safari/605.1.15"
         private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
