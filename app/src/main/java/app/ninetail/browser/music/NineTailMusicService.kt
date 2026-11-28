@@ -10,7 +10,11 @@
  */
 package app.ninetail.browser.music
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
+import android.os.Build
 import android.net.Uri
 import android.net.ConnectivityManager
 import com.nikhil.yt.constants.AudioQuality
@@ -31,6 +35,7 @@ import androidx.media3.common.Player
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import okhttp3.MediaType.Companion.toMediaType
@@ -49,6 +54,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import app.ninetail.browser.BrowserActivity
+import app.ninetail.browser.R
 
 class NineTailMusicService : MediaSessionService() {
     private lateinit var player: ExoPlayer
@@ -85,6 +92,19 @@ class NineTailMusicService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    "9tail music playback",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "Playback controls and current track information"
+                    setShowBadge(false)
+                }
+            )
+        }
+
         val sourceFactory = DefaultMediaSourceFactory(this)
             .setDataSourceFactory(OkHttpDataSource.Factory(streamHttp))
         player = ExoPlayer.Builder(this)
@@ -93,7 +113,31 @@ class NineTailMusicService : MediaSessionService() {
                 setHandleAudioBecomingNoisy(true)
                 repeatMode = Player.REPEAT_MODE_OFF
             }
-        session = MediaSession.Builder(this, player).build()
+        val sessionActivity = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, BrowserActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        session = MediaSession.Builder(this, player)
+            .setSessionActivity(sessionActivity)
+            .build()
+
+        // Port the notification-provider setup used by Velune. Media3 keeps
+        // the notification synchronized with MediaSession/Player metadata
+        // and exposes the standard lock-screen, shade and Bluetooth controls.
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider(
+                this,
+                { NOTIFICATION_ID },
+                CHANNEL_ID,
+                R.string.music_player
+            ).apply {
+                setSmallIcon(R.drawable.ic_music_notification)
+            }
+        )
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 Log.e(TAG, "Media3 playback failed: ${error.errorCodeName}", error)
@@ -621,6 +665,8 @@ class NineTailMusicService : MediaSessionService() {
         const val EXTRA_INDEX = "queue_index"
 
         private const val TAG = "NineTailMusic"
+        private const val NOTIFICATION_ID = 9107
+        private const val CHANNEL_ID = "nine_tail_music_playback"
         private const val MUSIC_ORIGIN = "https://music.youtube.com"
         private const val YOUTUBE_ORIGIN = "https://www.youtube.com"
         private const val WEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
