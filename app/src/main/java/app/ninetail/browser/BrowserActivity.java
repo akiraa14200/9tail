@@ -1,6 +1,6 @@
 package app.ninetail.browser;
 
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -46,7 +46,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class BrowserActivity extends Activity {
+public final class BrowserActivity extends ComponentActivity {
     private static final int BG = Color.rgb(13, 17, 27);
     private static final int PANEL = Color.rgb(25, 32, 46);
     private static final int PANEL_ALT = Color.rgb(35, 46, 65);
