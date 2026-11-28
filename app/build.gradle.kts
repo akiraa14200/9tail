@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.kapt")
+    id("com.google.dagger.hilt.android")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -43,6 +45,11 @@ android {
 
     buildFeatures { compose = true }
 
+    // The @HiltAndroidApp entry point must live in the host application module.
+    sourceSets.getByName("main").java.srcFile(
+        rootProject.file("third_party/Velune/app/src/main/kotlin/com/nikhil/yt/App.kt")
+    )
+
     splits {
         abi {
             isEnable = true
@@ -69,7 +76,9 @@ dependencies {
     implementation("androidx.room:room-ktx:2.8.4")
     kapt("androidx.room:room-compiler:2.8.4")
 
-    // Full upstream Velune app and its original feature modules (GPL-3.0).
+    // Hilt application entry point and full upstream Velune app (GPL-3.0).
+    implementation(libs.hilt)
+    ksp(libs.hilt.compiler)
     implementation(project(":velune-app"))
 
     // Retain the earlier resolver until the legacy custom player is retired.
