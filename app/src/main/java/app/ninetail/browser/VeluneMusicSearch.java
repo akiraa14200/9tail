@@ -23,6 +23,10 @@ final class VeluneMusicSearch {
     private static final String ENDPOINT =
         "https://music.youtube.com/youtubei/v1/search?prettyPrint=false";
     private static final String CLIENT_VERSION = "1.20260114.01.00";
+    private static volatile String visitorData;
+
+    static String getVisitorData() { return visitorData; }
+
     private static final String USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
         "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
@@ -93,7 +97,15 @@ final class VeluneMusicSearch {
             if (status < 200 || status >= 300) {
                 throw new IllegalStateException("Music search returned HTTP " + status);
             }
-            return parse(new JSONObject(response));
+            JSONObject root = new JSONObject(response);
+            JSONObject responseContext = root.optJSONObject("responseContext");
+            if (responseContext != null) {
+                String receivedVisitorData = responseContext.optString("visitorData", "");
+                if (!receivedVisitorData.isEmpty() && !"null".equals(receivedVisitorData)) {
+                    visitorData = receivedVisitorData;
+                }
+            }
+            return parse(root);
         } finally {
             connection.disconnect();
         }
