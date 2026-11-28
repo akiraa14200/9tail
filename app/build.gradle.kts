@@ -46,7 +46,7 @@ android {
     buildFeatures { compose = true }
 
     // The @HiltAndroidApp entry point must live in the host application module.
-    sourceSets.getByName("main").java.srcFile(
+    sourceSets.getByName("main").java.srcDir(
         rootProject.file("third_party/Velune/app/src/main/kotlin/com/nikhil/yt/App.kt")
     )
 
