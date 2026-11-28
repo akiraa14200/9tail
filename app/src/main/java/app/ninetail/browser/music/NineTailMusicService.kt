@@ -85,7 +85,6 @@ class NineTailMusicService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        initializeNewPipe()
         val sourceFactory = DefaultMediaSourceFactory(this)
             .setDataSourceFactory(OkHttpDataSource.Factory(streamHttp))
         player = ExoPlayer.Builder(this)
