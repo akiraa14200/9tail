@@ -86,4 +86,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("org.jsoup:jsoup:1.22.1")
+    // GPL-3.0-compatible YouTube signature and throttling deciphering used by Velune.
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:master-SNAPSHOT")
 }
