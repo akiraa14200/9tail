@@ -530,7 +530,7 @@ class NineTailMusicService : MediaSessionService() {
         // Velune uses the current InnerTube visitorData when available and
         // falls back to its documented cold-start identifier only before a
         // search/player response has supplied visitorData.
-        val identifier = VeluneMusicSearch.getVisitorData()
+        val identifier = MusicVisitorData.value
             ?.takeIf { it.isNotBlank() }
             ?: "dummy_visitor_data_for_token"
         return NineTailPoToken.generateContentToken(identifier, videoId)
