@@ -669,6 +669,8 @@ class NineTailMusicService : MediaSessionService() {
         const val ACTION_PLAY_QUEUE = "app.ninetail.music.PLAY_QUEUE"
         const val ACTION_NEXT = "app.ninetail.music.NEXT"
         const val ACTION_PREVIOUS = "app.ninetail.music.PREVIOUS"
+        const val ACTION_SHUFFLE = "app.ninetail.music.SHUFFLE"
+        const val ACTION_REPEAT = "app.ninetail.music.REPEAT"
         const val ACTION_TOGGLE = "app.ninetail.music.TOGGLE"
         const val ACTION_STOP = "app.ninetail.music.STOP"
         const val EXTRA_QUEUE = "queue_json"
