@@ -36,7 +36,3 @@ listOf("innertube", "kugou", "lrclib", "lastfm", "betterlyrics", "kizzy", "simpm
     include(":$module")
     project(":$module").projectDir = file("third_party/Velune/$module")
 }
-
-// Keep the earlier resolver module available until the old custom player is retired.
-include(":velune-innertube")
-project(":velune-innertube").projectDir = file("modules/velune-innertube")
