@@ -536,8 +536,7 @@ public final class MusicActivity extends Activity {
             return;
         }
         io.execute(() -> {
-            try (InputStream stream = source.startsWith("content://")
-                    ? getContentResolver().openInputStream(Uri.parse(source)) : new URL(source).openStream()) {
+            try (InputStream stream = MusicArtworkCache.open(this, source)) {
                 Bitmap bitmap = BitmapFactory.decodeStream(stream);
                 if (bitmap != null) main.post(() -> target.setImageBitmap(bitmap));
             } catch (Exception ignored) { }
