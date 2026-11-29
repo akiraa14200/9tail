@@ -479,11 +479,28 @@ public final class MusicActivity extends Activity {
     }
 
     private void showTrackActions(MusicTrack track) {
-        String[] actions = {"Add to playlist", "Download audio"};
+        String[] actions = {"Play next", "Add to queue", "Add to playlist", "Download audio"};
         new AlertDialog.Builder(this).setTitle(track.title).setItems(actions, (dialog, which) -> {
-            if (which == 0) addToPlaylistDialog(track);
+            if (which == 0) enqueueTrack(track, true);
+            else if (which == 1) enqueueTrack(track, false);
+            else if (which == 2) addToPlaylistDialog(track);
             else downloadTrack(track);
         }).show();
+    }
+
+    private void enqueueTrack(MusicTrack track, boolean next) {
+        if (controller == null) {
+            Toast.makeText(this, "Player is not ready yet.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        library.saveTrack(track);
+        if (next && controller.getMediaItemCount() > 0) {
+            int index = Math.max(0, controller.getCurrentMediaItemIndex() + 1);
+            controller.addMediaItem(Math.min(index, controller.getMediaItemCount()), track.toMediaItem());
+        } else {
+            controller.addMediaItem(track.toMediaItem());
+        }
+        Toast.makeText(this, next ? "Added to play next" : "Added to queue", Toast.LENGTH_SHORT).show();
     }
 
     private void downloadTrack(MusicTrack track) {
