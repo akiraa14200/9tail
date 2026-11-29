@@ -3,6 +3,8 @@ package app.ninetail.music;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.Manifest;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -420,6 +422,12 @@ public final class MusicActivity extends Activity {
     }
 
     private void scanLocalLibrary() {
+        String permission = android.os.Build.VERSION.SDK_INT >= 33
+            ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
+        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{permission}, 902);
+            return;
+        }
         status.setText("Scanning audio indexed on this device…");
         io.execute(() -> {
             List<MusicTrack> tracks = MusicLocalScanner.scan(this);
@@ -428,6 +436,14 @@ public final class MusicActivity extends Activity {
                 showTracks(tracks, "On this device");
             });
         });
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 902) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) scanLocalLibrary();
+            else Toast.makeText(this, "Audio permission was not granted. You can still add individual files.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void restoreSavedQueue() {
@@ -501,7 +517,8 @@ public final class MusicActivity extends Activity {
             return;
         }
         io.execute(() -> {
-            try (InputStream stream = new URL(source).openStream()) {
+            try (InputStream stream = source.startsWith("content://")
+                    ? getContentResolver().openInputStream(Uri.parse(source)) : new URL(source).openStream()) {
                 Bitmap bitmap = BitmapFactory.decodeStream(stream);
                 if (bitmap != null) main.post(() -> target.setImageBitmap(bitmap));
             } catch (Exception ignored) { }
@@ -522,8 +539,16 @@ public final class MusicActivity extends Activity {
                     && System.currentTimeMillis() - lastQueueSaveMs > 5000) {
                 List<MusicTrack> queue = new ArrayList<>();
                 for (int i = 0; i < controller.getMediaItemCount(); i++) {
-                    MusicTrack track = findTrack(controller.getMediaItemAt(i).mediaId);
-                    if (track != null) queue.add(track);
+                    MediaItem item = controller.getMediaItemAt(i);
+                    MusicTrack track = findTrack(item.mediaId);
+                    if (track == null) track = new MusicTrack(item.mediaId,
+                        item.mediaMetadata.title == null ? "Unknown track" : item.mediaMetadata.title.toString(),
+                        item.mediaMetadata.artist == null ? "Unknown artist" : item.mediaMetadata.artist.toString(),
+                        item.mediaMetadata.albumTitle == null ? "" : item.mediaMetadata.albumTitle.toString(),
+                        item.mediaMetadata.artworkUri == null ? "" : item.mediaMetadata.artworkUri.toString(),
+                        item.localConfiguration == null ? "" : item.localConfiguration.uri.toString(),
+                        0, item.localConfiguration != null && "content".equals(item.localConfiguration.uri.getScheme()));
+                    queue.add(track);
                 }
                 if (!queue.isEmpty()) {
                     library.saveQueue(queue, Math.max(0, controller.getCurrentMediaItemIndex()),
