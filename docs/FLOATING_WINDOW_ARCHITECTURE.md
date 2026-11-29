@@ -44,3 +44,28 @@ The upstream Velune `MainActivity` owns substantial app-shell state: player bind
 ## Implementation guardrail
 
 Do not mark this feature complete based on a successful APK build alone. The current baseline workflow can pass while still implementing the wrong interaction model. Functional acceptance checks above are mandatory.
+
+## Source-level findings from the pinned Velune revision
+
+Pinned upstream revision: `3385c1301a8608ca177c7cfcba1a72d2c18259a4`.
+
+The first reusable-host cleanup is applied by `scripts/prepare-velune.py`: it replaces the four occurrences of `hiltViewModel(context as ComponentActivity)` in SettingsScreen, VeluneSettingsScreen, AccountSettings, and VeluneAccountSettingsScreen with the owner-aware `hiltViewModel()` lookup. The preparation script asserts that all four expected occurrences were found, so an upstream source drift fails loudly rather than silently leaving a screen Activity-bound.
+
+This is a prerequisite only. The following Activity-owned responsibilities remain in MainActivity and must be extracted or explicitly provided to the overlay host:
+
+- The Activity binds MusicService in `onStart`, creates the single `PlayerConnection`, and unbinds in `onStop`. The overlay host must own one connection for as long as its app content is mounted, and must dispose it exactly once.
+- The app shell's Compose tree uses Activity members such as `this@MainActivity`, `intent`, `window`, `lifecycleScope`, injected `database`, `downloadUtil`, and `syncUtils`.
+- The shell launches runtime permission requests with `rememberLauncherForActivityResult`; a bare Service-hosted ComposeView does not automatically provide an ActivityResultRegistryOwner.
+- The shell changes system-bar appearance and hides/shows status bars for a particular screen. Those window operations cannot be copied blindly into a small overlay.
+- Deep-link handling, notification permission refresh, and service start/bind behavior currently live in the Activity and need clear ownership after extraction.
+- Other screens also use Activity Result launchers and must be audited before claiming all Settings flows work in the overlay.
+
+### Safe extraction order
+
+1. Keep `MainActivity` as the conventional launcher while extracting a parameterized `VeluneAppContent` composable from its `setContent` block. Pass explicit app dependencies and host callbacks instead of reaching into Activity fields from the composable.
+2. Introduce an overlay host with a real LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner, and a Hilt-compatible ViewModel factory. Validate Hilt ViewModels and navigation state before moving any screens.
+3. Move the authoritative MusicService binding/PlayerConnection into a lifecycle-aware owner shared by the normal Activity and overlay host; do not create parallel player connections.
+4. Add an Activity Result bridge for permission/settings flows or provide explicit host callbacks. Do not silently remove permission functionality.
+5. Only after the extracted app shell renders and passes tests, connect it to the same WindowManager container as the collapsed orb and remove the old full-screen OPEN path.
+
+Do not switch the launcher to a service overlay or delete the existing Activity before these steps are verified.
