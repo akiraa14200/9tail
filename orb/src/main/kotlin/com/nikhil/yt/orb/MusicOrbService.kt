@@ -23,6 +23,7 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -80,6 +81,19 @@ class MusicOrbService : Service() {
         return START_STICKY
     }
 
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Music orb controls",
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = "Keeps the floating music controls available."
+            }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
     private fun startForegroundCompat() {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
@@ -110,7 +124,7 @@ class MusicOrbService : Service() {
                     refreshPlayer()
                 }
             },
-            mainExecutor,
+            ContextCompat.getMainExecutor(this),
         )
     }
 
