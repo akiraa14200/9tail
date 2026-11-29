@@ -21,7 +21,14 @@ if not MANIFEST.is_file():
 WRAPPER_DIR = VELUNE / "gradle" / "wrapper"
 WRAPPER_DIR.mkdir(parents=True, exist_ok=True)
 WRAPPER_PROPERTIES = WRAPPER_DIR / "gradle-wrapper.properties"
-# Velune enables AGP locale-config generation. Its default (unqualified)\n# strings are English, so declare that locale for the resource merger.\nRESOURCE_PROPERTIES = APP / "src" / "main" / "res" / "resources.properties"\nRESOURCE_PROPERTIES.parent.mkdir(parents=True, exist_ok=True)\nif not RESOURCE_PROPERTIES.exists():\n    RESOURCE_PROPERTIES.write_text("unqualifiedResLocale=en-US\\n", encoding="utf-8")\n\nif not WRAPPER_PROPERTIES.exists():
+# Velune enables AGP locale-config generation. Its default (unqualified)
+# strings are English, so declare that locale for the resource merger.
+RESOURCE_PROPERTIES = APP / "src" / "main" / "res" / "resources.properties"
+RESOURCE_PROPERTIES.parent.mkdir(parents=True, exist_ok=True)
+if not RESOURCE_PROPERTIES.exists():
+    RESOURCE_PROPERTIES.write_text("unqualifiedResLocale=en-US\\n", encoding="utf-8")
+
+if not WRAPPER_PROPERTIES.exists():
     WRAPPER_PROPERTIES.write_text(
         "distributionBase=GRADLE_USER_HOME\n"
         "distributionPath=wrapper/dists\n"
