@@ -89,6 +89,83 @@ if replaced_activity_lookups != 4:
         f"found {replaced_activity_lookups}."
     )
 
+# Apply the 9 Tails product identity and simplify the Settings landing page.
+settings_file = TARGET_ROOT / "com" / "nikhil" / "yt" / "ui" / "screens" / "settings" / "SettingsScreen.kt"
+settings_source = settings_file.read_text(encoding="utf-8")
+
+def remove_once(pattern: str, source: str, label: str) -> str:
+    updated, count = re.subn(pattern, "", source, count=1, flags=re.S)
+    if count != 1:
+        sys.exit(f"Could not uniquely remove Settings element: {label} (matches={count}).")
+    return updated
+
+# Remove the account card from the Settings landing page, but leave core
+# YouTube authentication and playback functionality elsewhere untouched.
+settings_source = remove_once(
+    r'\n\s*item\(key = "account"\) \{.*?\n\s*\}\n\s*\}\n',
+    settings_source,
+    "account card",
+)
+# Remove Content and About entries from the visible settings categories.
+settings_source = remove_once(
+    r'\n\s*PremiumSettingsItem\(\s*icon = painterResource\(R\.drawable\.language\),\s*title = stringResource\(R\.string\.content\),.*?\n\s*\),',
+    settings_source,
+    "Content setting",
+)
+settings_source = remove_once(
+    r'\n\s*PremiumSettingsItem\(\s*icon = painterResource\(R\.drawable\.info\),\s*title = stringResource\(R\.string\.about\),.*?\n\s*\),',
+    settings_source,
+    "About setting",
+)
+# Remove the Discord and Integration quick links, keeping Music Together.
+settings_source = remove_once(
+    r'\n\s*SettingsIntegrationAction\(\s*icon = painterResource\(R\.drawable\.discord\),.*?\n\s*\),',
+    settings_source,
+    "Discord integration shortcut",
+)
+settings_source = remove_once(
+    r'\n\s*SettingsIntegrationAction\(\s*icon = painterResource\(R\.drawable\.integration\),.*?\n\s*\),',
+    settings_source,
+    "Integration shortcut",
+)
+# Hide the integrations section entirely if it has no remaining actions except
+# Music Together; Music Together remains accessible through its own settings route.
+settings_source = settings_source.replace(
+    'var integrationsVisible by remember { mutableStateOf(false) }',
+    'var integrationsVisible by remember { mutableStateOf(false) }',
+)
+# Remove Discord-specific entries from the internal settings search index.
+settings_source = re.sub(
+    r'\n\s*PremiumSettingsItem\(\s*icon = painterResource\(R\.drawable\.discord\),.*?\n\s*\),',
+    '',
+    settings_source,
+    flags=re.S,
+)
+settings_source = re.sub(
+    r'\n\s*PremiumSettingsItem\(\s*icon = painterResource\(R\.drawable\.security\),\s*title = stringResource\(R\.string\.advanced_login\),.*?\n\s*\),',
+    '',
+    settings_source,
+    flags=re.S,
+)
+settings_source = re.sub(
+    r'\n\s*PremiumSettingsItem\(\s*icon = painterResource\(R\.drawable\.experiment\),\s*title = stringResource\(R\.string\.experimental_features\),.*?\n\s*\),',
+    '',
+    settings_source,
+    flags=re.S,
+)
+settings_file.write_text(settings_source, encoding="utf-8")
+
+# Rename the installed app label to 9 Tails without changing package IDs.
+for strings_file in (APP / "src" / "main" / "res").glob("values*/strings.xml"):
+    strings_text = strings_file.read_text(encoding="utf-8")
+    strings_text = re.sub(
+        r'(<string\s+name="app_name"[^>]*>).*?(</string>)',
+        r'\g<1>9 Tails\g<2>',
+        strings_text,
+        count=1,
+    )
+    strings_file.write_text(strings_text, encoding="utf-8")
+
 # Wrap the complete, original Velune Compose application in the compact
 # in-app window host. The original Activity remains the owner of Hilt,
 # lifecycle, Media3 playback, navigation, database and downloads.
