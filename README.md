@@ -1,14 +1,24 @@
-# Velune Music + Floating Orb
+# Velune Music + In-App Orb Window
 
-This branch is a standalone Android music app. The old 9tail browser is not part of this app.
+This branch integrates the pinned Velune Android music app into a compact in-app window over a mock anime/manga browser home screen.
 
 ## Source
 
-The `Velune/` directory is pinned to the exact upstream source snapshot supplied for this project:
+The `Velune/` directory is pinned to the upstream source snapshot:
 - Upstream: https://github.com/nikhilvishwakarma00/Velune
 - Commit: `3385c1301a8608ca177c7cfcba1a72d2c18259a4`
 
-The upstream Velune source and its GPL-3.0 licence notices are preserved. This project adds a minimal orb-first launcher and an overlay controller that connects to Velune's Media3 playback service.
+Velune's original GPL-3.0 license and notices are preserved. The app reuses Velune's existing MainActivity, navigation, Hilt graph, database, Media3 playback service, player, search, library, downloads, and settings.
+
+## App behaviour
+
+- Launches as a normal Android app.
+- Shows a mock anime/manga browser home screen (not a real browser).
+- A draggable orb stays inside the app's Compose window.
+- Tapping the orb reveals the original Velune UI inside a compact, rounded glass-style panel in the same Compose window.
+- Tapping the orb again collapses the music panel.
+- No `SYSTEM_ALERT_WINDOW` permission, system overlay, or separate orb Activity is used.
+- Music playback is handled by Velune's original Media3 service and can continue when the panel is collapsed.
 
 ## Build locally
 
@@ -23,14 +33,6 @@ cd Velune
 
 Open the `Velune/` directory in Android Studio after running the preparation script.
 
-## App behaviour
-
-- Launch screen: near-black blank canvas with a single music orb.
-- Tap the orb to reveal actions for enabling the floating overlay or opening the full music system.
-- The floating orb can be dragged, expanded, minimised and used for previous/play-pause/next and seeking.
-- The overlay controls the same Media3 session as the full Velune player.
-- Android's `Display over other apps` permission is required for the floating overlay.
-
 ## Licence
 
-Velune is licensed under GPL-3.0. Its original licence and notices remain in the upstream submodule. Distribution of a combined derivative must comply with GPL-3.0, including source-code and notice obligations.
+Velune is licensed under GPL-3.0. Its original licence and notices remain in the upstream submodule. Distribution of this combined derivative must comply with GPL-3.0, including source-code and notice obligations.
