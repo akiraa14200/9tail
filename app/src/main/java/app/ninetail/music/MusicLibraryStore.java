@@ -11,7 +11,7 @@ import java.util.List;
 
 public final class MusicLibraryStore extends SQLiteOpenHelper {
     public MusicLibraryStore(Context context) {
-        super(context, "nine_tail_music.db", null, 1);
+        super(context, "nine_tail_music.db", null, 2);
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
@@ -20,9 +20,16 @@ public final class MusicLibraryStore extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE playlists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL)");
         db.execSQL("CREATE TABLE playlist_tracks (playlist_id INTEGER NOT NULL, track_id TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY(playlist_id, track_id))");
         db.execSQL("CREATE TABLE recent_tracks (track_id TEXT PRIMARY KEY, played_at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE playback_queue (position INTEGER PRIMARY KEY, track_id TEXT NOT NULL)");
+        db.execSQL("CREATE TABLE playback_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
     }
 
-    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) { }
+    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS playback_queue (position INTEGER PRIMARY KEY, track_id TEXT NOT NULL)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS playback_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+        }
+    }
 
     public void saveTrack(MusicTrack track) {
         ContentValues v = new ContentValues();
@@ -96,6 +103,51 @@ public final class MusicLibraryStore extends SQLiteOpenHelper {
         }
         if (playlistId < 0) return new ArrayList<>();
         return queryTracks("SELECT t.id,t.title,t.artist,t.album,t.artwork,t.stream_url,t.duration,t.local FROM tracks t JOIN playlist_tracks p ON p.track_id=t.id WHERE p.playlist_id=" + playlistId + " ORDER BY p.position");
+    }
+
+
+    public void saveQueue(List<MusicTrack> tracks, int currentIndex, long positionMs) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("playback_queue", null, null);
+            for (int i = 0; i < tracks.size(); i++) {
+                MusicTrack track = tracks.get(i);
+                saveTrack(track);
+                ContentValues row = new ContentValues();
+                row.put("position", i); row.put("track_id", track.id);
+                db.insertWithOnConflict("playback_queue", null, row, SQLiteDatabase.CONFLICT_REPLACE);
+            }
+            putState(db, "current_index", String.valueOf(Math.max(0, currentIndex)));
+            putState(db, "position_ms", String.valueOf(Math.max(0, positionMs)));
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
+    private void putState(SQLiteDatabase db, String key, String value) {
+        ContentValues row = new ContentValues(); row.put("key", key); row.put("value", value);
+        db.insertWithOnConflict("playback_state", null, row, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public List<MusicTrack> getSavedQueue() {
+        return queryTracks("SELECT t.id,t.title,t.artist,t.album,t.artwork,t.stream_url,t.duration,t.local " +
+            "FROM tracks t JOIN playback_queue q ON q.track_id=t.id ORDER BY q.position");
+    }
+    public int getSavedQueueIndex() { return stateInt("current_index", 0); }
+    public long getSavedQueuePosition() { return stateLong("position_ms", 0); }
+    private int stateInt(String key, int fallback) {
+        try { return Integer.parseInt(state(key, String.valueOf(fallback))); }
+        catch (Exception ignored) { return fallback; }
+    }
+    private long stateLong(String key, long fallback) {
+        try { return Long.parseLong(state(key, String.valueOf(fallback))); }
+        catch (Exception ignored) { return fallback; }
+    }
+    private String state(String key, String fallback) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT value FROM playback_state WHERE key=?", new String[]{key})) {
+            return c.moveToFirst() ? c.getString(0) : fallback;
+        }
     }
 
     private List<MusicTrack> queryTracks(String sql) {
