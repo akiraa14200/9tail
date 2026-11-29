@@ -15,8 +15,8 @@ public final class MusicDownloadManager {
         if (track == null || track.streamUrl == null || track.streamUrl.isEmpty())
             throw new IllegalArgumentException("This track has no downloadable source.");
         Uri uri = Uri.parse(track.streamUrl);
-        if (!"https".equalsIgnoreCase(uri.getScheme()) && !"content".equalsIgnoreCase(uri.getScheme()))
-            throw new IllegalArgumentException("Only HTTPS or local content sources are supported.");
+        if (!"https".equalsIgnoreCase(uri.getScheme()))
+            throw new IllegalArgumentException("Only HTTPS streaming sources can be downloaded.");
         DownloadManager.Request request = new DownloadManager.Request(uri)
             .setTitle(track.title)
             .setDescription(track.artist)
