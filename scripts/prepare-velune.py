@@ -87,16 +87,13 @@ if replaced_activity_lookups != 4:
 
 text = MANIFEST.read_text(encoding="utf-8")
 
-for permission in (
-    "android.permission.SYSTEM_ALERT_WINDOW",
-    "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
-):
-    if permission not in text:
-        text = text.replace(
-            "    <application",
-            f'    <uses-permission android:name="{permission}" />\n\n    <application',
-            1,
-        )
+# This is an in-app Compose window, not a system overlay.
+# Strip legacy overlay permissions if present in the upstream manifest.
+text = re.sub(
+    r'\s*<uses-permission android:name="android.permission.(?:SYSTEM_ALERT_WINDOW|FOREGROUND_SERVICE_SPECIAL_USE)"\s*/>',
+    "",
+    text,
+)
 
 main_activity = re.search(
     r'(<activity\b(?=[^>]*android:name=".MainActivity")[\s\S]*?</activity>)',
@@ -129,17 +126,14 @@ if 'android:name=".orb.OrbHomeActivity"' not in text:
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <service
-            android:name=".orb.MusicOrbService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Floating music playback controls" />
-        </service>
 """
     text = text.replace("    </application>", additions + "    </application>", 1)
 
+# Remove any legacy overlay service declaration; the orb is hosted by the launcher Activity.
+text = re.sub(
+    r'\s*<service\b(?=[^>]*android:name="\.orb\.MusicOrbService")[\s\S]*?</service>',
+    "",
+    text,
+)
 MANIFEST.write_text(text, encoding="utf-8")
 print("Prepared Velune with the orb-first launcher and floating music controller.")
