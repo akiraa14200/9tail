@@ -23,13 +23,13 @@ WRAPPER_DIR.mkdir(parents=True, exist_ok=True)
 WRAPPER_PROPERTIES = WRAPPER_DIR / "gradle-wrapper.properties"
 if not WRAPPER_PROPERTIES.exists():
     WRAPPER_PROPERTIES.write_text(
-        "distributionBase=GRADLE_USER_HOME\\n"
-        "distributionPath=wrapper/dists\\n"
-        "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip\\n"
-        "networkTimeout=10000\\n"
-        "validateDistributionUrl=true\\n"
-        "zipStoreBase=GRADLE_USER_HOME\\n"
-        "zipStorePath=wrapper/dists\\n",
+        "distributionBase=GRADLE_USER_HOME\n"
+        "distributionPath=wrapper/dists\n"
+        "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip\n"
+        "networkTimeout=10000\n"
+        "validateDistributionUrl=true\n"
+        "zipStoreBase=GRADLE_USER_HOME\n"
+        "zipStorePath=wrapper/dists\n",
         encoding="utf-8",
     )
 
