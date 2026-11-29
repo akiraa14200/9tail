@@ -78,7 +78,7 @@ for permission in (
         )
 
 main_activity = re.search(
-    r'(<activity\\b(?=[^>]*android:name=".MainActivity")[\\s\\S]*?</activity>)',
+    r'(<activity\b(?=[^>]*android:name=".MainActivity")[\s\S]*?</activity>)',
     text,
 )
 if not main_activity:
@@ -86,12 +86,12 @@ if not main_activity:
 
 main_block = main_activity.group(1)
 main_block = re.sub(
-    r'\\s*<action android:name="android.intent.action.MAIN"\\s*/>',
+    r'\s*<action android:name="android.intent.action.MAIN"\s*/>',
     "",
     main_block,
 )
 main_block = re.sub(
-    r'\\s*<category android:name="android.intent.category.LAUNCHER"\\s*/>',
+    r'\s*<category android:name="android.intent.category.LAUNCHER"\s*/>',
     "",
     main_block,
 )
