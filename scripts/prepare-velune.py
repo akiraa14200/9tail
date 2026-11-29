@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VELUNE = ROOT / "Velune"
 APP = VELUNE / "app"
 MANIFEST = APP / "src" / "main" / "AndroidManifest.xml"
+GRADLE_BUILD = APP / "build.gradle.kts"
 SOURCE_ROOT = ROOT / "orb" / "src" / "main" / "kotlin"
 TARGET_ROOT = APP / "src" / "main" / "kotlin"
 
@@ -15,6 +16,8 @@ if not (VELUNE / "settings.gradle.kts").is_file():
     sys.exit("Velune submodule is missing. Run: git submodule update --init --recursive")
 if not MANIFEST.is_file():
     sys.exit("Velune AndroidManifest.xml was not found.")
+if not GRADLE_BUILD.is_file():
+    sys.exit("Velune app/build.gradle.kts was not found.")
 
 # The upstream source snapshot includes gradlew and its JAR but omits the
 # wrapper properties file. AGP 9.1.1 requires Gradle 9.3.1.
@@ -40,6 +43,22 @@ if not WRAPPER_PROPERTIES.exists():
         encoding="utf-8",
     )
 
+# Preserve Velune's own release key when supplied. For CI builds without
+# the private upstream keystore, use Android's standard debug key so the
+# release-optimized APK is still signed and can be installed for testing.
+gradle_text = GRADLE_BUILD.read_text(encoding="utf-8")
+release_signing = '            signingConfig = signingConfigs.getByName("release")'
+fallback_signing = '''            signingConfig = if (file("keystore/release.keystore").exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }'''
+if release_signing in gradle_text:
+    gradle_text = gradle_text.replace(release_signing, fallback_signing, 1)
+elif fallback_signing not in gradle_text:
+    sys.exit("Could not find Velune release signing assignment to configure CI fallback.")
+GRADLE_BUILD.write_text(gradle_text, encoding="utf-8")
+
 for source in SOURCE_ROOT.rglob("*.kt"):
     target = TARGET_ROOT / source.relative_to(SOURCE_ROOT)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -59,7 +78,7 @@ for permission in (
         )
 
 main_activity = re.search(
-    r'(<activity\b(?=[^>]*android:name=".MainActivity")[\s\S]*?</activity>)',
+    r'(<activity\\b(?=[^>]*android:name=".MainActivity")[\\s\\S]*?</activity>)',
     text,
 )
 if not main_activity:
@@ -67,12 +86,12 @@ if not main_activity:
 
 main_block = main_activity.group(1)
 main_block = re.sub(
-    r'\s*<action android:name="android.intent.action.MAIN"\s*/>',
+    r'\\s*<action android:name="android.intent.action.MAIN"\\s*/>',
     "",
     main_block,
 )
 main_block = re.sub(
-    r'\s*<category android:name="android.intent.category.LAUNCHER"\s*/>',
+    r'\\s*<category android:name="android.intent.category.LAUNCHER"\\s*/>',
     "",
     main_block,
 )
