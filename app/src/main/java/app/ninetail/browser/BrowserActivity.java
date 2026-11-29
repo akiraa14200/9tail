@@ -480,12 +480,56 @@ public final class BrowserActivity extends Activity {
             }
             if (event.getAction() == MotionEvent.ACTION_UP) {
                 if (Math.abs(event.getRawX() - down[0]) < dp(8)
-                    && Math.abs(event.getRawY() - down[1]) < dp(8)) openMusic();
+                    && Math.abs(event.getRawY() - down[1]) < dp(8)) expandMusicOrb();
                 return true;
             }
             return true;
         });
         content.addView(orb, params);
+    }
+
+
+    private void expandMusicOrb() {
+        if (content == null) return;
+        View existing = content.findViewWithTag("nine-tail-music-sheet");
+        if (existing != null) {
+            content.removeView(existing);
+            return;
+        }
+        FrameLayout sheet = new FrameLayout(this);
+        sheet.setTag("nine-tail-music-sheet");
+        sheet.setBackgroundColor(Color.argb(105, 0, 0, 0));
+        sheet.setOnClickListener(v -> content.removeView(sheet));
+
+        LinearLayout panel = column();
+        panel.setPadding(dp(20), dp(18), dp(20), dp(20));
+        panel.setBackground(round(Color.rgb(22, 30, 45), 25));
+        panel.setElevation(dp(18));
+        TextView title = text("9tail Music", 20, TEXT, true);
+        panel.addView(title);
+        TextView subtitle = text("Your music, ready when you are", 12, MUTED, false);
+        LinearLayout.LayoutParams sub = new LinearLayout.LayoutParams(-1, -2);
+        sub.topMargin = dp(4);
+        panel.addView(subtitle, sub);
+        LinearLayout actions = row();
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(46));
+        actionParams.topMargin = dp(16);
+        Button open = smallButton("Open music player");
+        open.setOnClickListener(v -> openMusic());
+        actions.addView(open, new LinearLayout.LayoutParams(0, -1, 1));
+        Button close = smallButton("Minimize");
+        close.setOnClickListener(v -> content.removeView(sheet));
+        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(dp(105), -1);
+        closeParams.leftMargin = dp(8);
+        actions.addView(close, closeParams);
+        panel.addView(actions);
+        panel.setOnClickListener(v -> { });
+        FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        panelParams.setMargins(dp(12), 0, dp(12), dp(14));
+        sheet.addView(panel, panelParams);
+        content.addView(sheet, new FrameLayout.LayoutParams(-1, -1));
+        panel.setTranslationY(dp(60));
+        panel.animate().translationY(0).setDuration(220).start();
     }
 
     private void showBrowser(String initialUrl) {
