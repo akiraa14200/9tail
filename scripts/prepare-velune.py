@@ -26,7 +26,7 @@ WRAPPER_PROPERTIES = WRAPPER_DIR / "gradle-wrapper.properties"
 RESOURCE_PROPERTIES = APP / "src" / "main" / "res" / "resources.properties"
 RESOURCE_PROPERTIES.parent.mkdir(parents=True, exist_ok=True)
 if not RESOURCE_PROPERTIES.exists():
-    RESOURCE_PROPERTIES.write_text("unqualifiedResLocale=en-US\\n", encoding="utf-8")
+    RESOURCE_PROPERTIES.write_text("unqualifiedResLocale=en-US\n", encoding="utf-8")
 
 if not WRAPPER_PROPERTIES.exists():
     WRAPPER_PROPERTIES.write_text(
