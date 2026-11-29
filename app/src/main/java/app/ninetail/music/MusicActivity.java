@@ -59,6 +59,8 @@ public final class MusicActivity extends Activity {
     private TextView status;
     private TextView lyricsText;
     private ImageView artwork;
+    private ImageView artistBanner;
+    private String bannerArtist = "";
     private SeekBar seek;
     private Button playButton;
     private Button likeButton;
@@ -164,6 +166,12 @@ public final class MusicActivity extends Activity {
         LinearLayout player = column();
         player.setPadding(dp(14), dp(12), dp(14), dp(12));
         player.setBackground(round(PANEL, 22));
+        artistBanner = new ImageView(this);
+        artistBanner.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        artistBanner.setBackground(round(PANEL_ALT, 12));
+        LinearLayout.LayoutParams bannerParams = new LinearLayout.LayoutParams(-1, dp(66));
+        bannerParams.bottomMargin = dp(8);
+        player.addView(artistBanner, bannerParams);
         artwork = new ImageView(this);
         artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
         artwork.setBackground(round(PANEL_ALT, 16));
@@ -332,6 +340,17 @@ public final class MusicActivity extends Activity {
             library.addRecent(currentTrack);
             likeButton.setText(library.isLiked(currentTrack.id) ? "♥" : "♡");
             loadArtwork(currentTrack.artworkUrl, artwork);
+            if (!currentTrack.artist.equals(bannerArtist)) {
+                bannerArtist = currentTrack.artist;
+                artistBanner.setImageDrawable(null);
+                String artistName = currentTrack.artist;
+                io.execute(() -> {
+                    try {
+                        String image = MusicArtworkRepository.findArtistArtwork(artistName);
+                        if (!image.isEmpty()) loadArtwork(image, artistBanner);
+                    } catch (Exception ignored) { }
+                });
+            }
         }
         updatePlayButton();
     }
