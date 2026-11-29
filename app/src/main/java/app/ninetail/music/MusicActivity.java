@@ -65,6 +65,8 @@ public final class MusicActivity extends Activity {
     private boolean repeatOne;
     private boolean repeatAll;
     private boolean shuffle;
+    private final List<MusicLyrics.Line> syncedLyrics = new ArrayList<>();
+    private long lastQueueSaveMs;
 
     private final Player.Listener playerListener = new Player.Listener() {
         @Override public void onMediaItemTransition(MediaItem item, int reason) {
@@ -102,7 +104,10 @@ public final class MusicActivity extends Activity {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, dp(44), 1);
         hp.leftMargin = dp(10);
         header.addView(heading, hp);
-        Button local = button("＋ Local");
+        Button scan = button("Scan");
+        scan.setOnClickListener(v -> scanLocalLibrary());
+        header.addView(scan);
+        Button local = button("＋ File");
         local.setOnClickListener(v -> chooseLocalAudio());
         header.addView(local);
         root.addView(header);
@@ -239,6 +244,7 @@ public final class MusicActivity extends Activity {
             try {
                 controller = controllerFuture.get();
                 controller.addListener(playerListener);
+                restoreSavedQueue();
                 refreshCurrentTrack();
                 updatePlayButton();
             } catch (Exception error) {
@@ -289,8 +295,8 @@ public final class MusicActivity extends Activity {
             info.addView(text(track.title, 13, TEXT, true));
             info.addView(text(track.artist, 11, MUTED, false));
             card.addView(info, ip);
-            Button more = button("＋");
-            more.setOnClickListener(v -> addToPlaylistDialog(track));
+            Button more = button("•••");
+            more.setOnClickListener(v -> showTrackActions(track));
             card.addView(more);
             card.setOnClickListener(v -> playTracks(tracks, tracks.indexOf(track)));
             results.addView(card, cp);
@@ -309,6 +315,7 @@ public final class MusicActivity extends Activity {
         controller.play();
         currentTrack = tracks.get(Math.max(0, start));
         library.addRecent(currentTrack);
+        library.saveQueue(tracks, Math.max(0, start), 0);
         refreshCurrentTrack();
     }
 
@@ -403,8 +410,67 @@ public final class MusicActivity extends Activity {
             try { lyrics = MusicSearchRepository.fetchLyrics(track.title, track.artist); }
             catch (Exception error) { lyrics = "Lyrics could not be loaded."; }
             String result = lyrics;
-            main.post(() -> lyricsText.setText(result));
+            main.post(() -> {
+                syncedLyrics.clear();
+                syncedLyrics.addAll(MusicLyrics.parse(result));
+                lyricsText.setText(result);
+                updateSyncedLyrics();
+            });
         });
+    }
+
+    private void scanLocalLibrary() {
+        status.setText("Scanning audio indexed on this device…");
+        io.execute(() -> {
+            List<MusicTrack> tracks = MusicLocalScanner.scan(this);
+            main.post(() -> {
+                for (MusicTrack track : tracks) library.saveTrack(track);
+                showTracks(tracks, "On this device");
+            });
+        });
+    }
+
+    private void restoreSavedQueue() {
+        if (controller == null || controller.getMediaItemCount() > 0) return;
+        List<MusicTrack> saved = library.getSavedQueue();
+        if (saved.isEmpty()) return;
+        List<MediaItem> items = new ArrayList<>();
+        for (MusicTrack track : saved) items.add(track.toMediaItem());
+        int index = Math.min(library.getSavedQueueIndex(), items.size() - 1);
+        controller.setMediaItems(items, index, library.getSavedQueuePosition());
+        controller.prepare();
+        currentTrack = saved.get(index);
+        status.setText("Previous queue restored. Press play to resume.");
+    }
+
+    private void showTrackActions(MusicTrack track) {
+        String[] actions = {"Add to playlist", "Download audio"};
+        new AlertDialog.Builder(this).setTitle(track.title).setItems(actions, (dialog, which) -> {
+            if (which == 0) addToPlaylistDialog(track);
+            else downloadTrack(track);
+        }).show();
+    }
+
+    private void downloadTrack(MusicTrack track) {
+        try {
+            long id = MusicDownloadManager.enqueue(this, track);
+            Toast.makeText(this, "Download queued · " + id, Toast.LENGTH_SHORT).show();
+        } catch (Exception error) {
+            Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void updateSyncedLyrics() {
+        if (syncedLyrics.isEmpty() || controller == null || lyricsText == null) return;
+        int active = MusicLyrics.activeLine(syncedLyrics, controller.getCurrentPosition());
+        int from = Math.max(0, active - 2);
+        int to = Math.min(syncedLyrics.size(), from + 5);
+        StringBuilder visible = new StringBuilder();
+        for (int i = from; i < to; i++) {
+            if (visible.length() > 0) visible.append("\\n");
+            visible.append(i == active ? "▶ " : "  ").append(syncedLyrics.get(i).text);
+        }
+        lyricsText.setText(visible.toString());
     }
 
     private void chooseLocalAudio() {
@@ -449,6 +515,20 @@ public final class MusicActivity extends Activity {
                 if (duration > 0 && duration != androidx.media3.common.C.TIME_UNSET) {
                     seek.setMax((int) Math.min(Integer.MAX_VALUE, duration / 1000));
                     seek.setProgress((int) (controller.getCurrentPosition() / 1000));
+                }
+            }
+            updateSyncedLyrics();
+            if (controller != null && controller.getMediaItemCount() > 0
+                    && System.currentTimeMillis() - lastQueueSaveMs > 5000) {
+                List<MusicTrack> queue = new ArrayList<>();
+                for (int i = 0; i < controller.getMediaItemCount(); i++) {
+                    MusicTrack track = findTrack(controller.getMediaItemAt(i).mediaId);
+                    if (track != null) queue.add(track);
+                }
+                if (!queue.isEmpty()) {
+                    library.saveQueue(queue, Math.max(0, controller.getCurrentMediaItemIndex()),
+                        Math.max(0, controller.getCurrentPosition()));
+                    lastQueueSaveMs = System.currentTimeMillis();
                 }
             }
             main.postDelayed(this, 1000);
