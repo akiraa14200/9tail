@@ -54,4 +54,6 @@ android {
 
 dependencies {
     implementation("org.mozilla.geckoview:geckoview:139.0.20250609112858")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-session:1.5.1")
 }
