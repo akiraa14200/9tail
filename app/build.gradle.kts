@@ -87,8 +87,8 @@ dependencies {
     ksp("com.google.dagger:hilt-android-compiler:2.58")
     implementation(project(":velune-app"))
 
-    // Retain the earlier resolver until the legacy custom player is retired.
-    implementation(project(":velune-innertube"))
+    // Use the single upstream Innertube module already shared with Velune.
+    implementation(project(":innertube"))
 
     // Existing Firefox/GeckoView browser engine remains unchanged.
     implementation("org.mozilla.geckoview:geckoview:139.0.20250609112858")
