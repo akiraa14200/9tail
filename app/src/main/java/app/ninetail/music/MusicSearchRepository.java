@@ -17,7 +17,7 @@ public final class MusicSearchRepository {
     private MusicSearchRepository() { }
 
     public static List<MusicTrack> search(String query) throws Exception {
-        return new ITunesPreviewSource().search(query);
+        return new MusicSourceRegistry().search(query);
     }
 
     public static String fetchLyrics(String title, String artist) throws Exception {
