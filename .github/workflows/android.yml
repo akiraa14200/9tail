@@ -22,6 +22,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Add orb launcher and overlay to Velune
         run: python3 scripts/prepare-velune.py
+      - name: Make Gradle wrapper executable
+        working-directory: Velune
+        run: chmod +x gradlew
       - name: Build ARM64 release APK
         working-directory: Velune
         run: ./gradlew --no-daemon assembleArm64Release
