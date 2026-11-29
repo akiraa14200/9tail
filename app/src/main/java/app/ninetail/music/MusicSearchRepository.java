@@ -36,7 +36,7 @@ public final class MusicSearchRepository {
         return "Lyrics are not available for this track.";
     }
 
-    private static JSONObject requestJson(URL url) throws Exception {
+    static JSONObject requestJson(URL url) throws Exception {
         String body = request(url);
         return new JSONObject(body);
     }
