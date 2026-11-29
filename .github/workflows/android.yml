@@ -1,7 +1,7 @@
 name: Build Velune Music Orb
 on:
   push:
-    branches: [floating-music-orb]
+    branches: [floating-music-orb, floating-music-window-refactor]
   workflow_dispatch:
 permissions:
   contents: read
