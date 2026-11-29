@@ -28,7 +28,6 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.nikhil.yt.MainActivity
 import com.nikhil.yt.playback.MusicService
 
 class MusicOrbService : Service() {
@@ -253,9 +252,6 @@ class MusicOrbService : Service() {
         }
         controls.addView(playView)
         controls.addView(textButton("▶|") { controller?.seekToNextMediaItem() })
-        controls.addView(textButton("OPEN") {
-            startActivity(Intent(this@MusicOrbService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        })
         card.addView(controls)
         val expandedParams = WindowManager.LayoutParams(
             dp(300),
