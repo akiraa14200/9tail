@@ -483,7 +483,7 @@ public final class MusicActivity extends Activity {
         int to = Math.min(syncedLyrics.size(), from + 5);
         StringBuilder visible = new StringBuilder();
         for (int i = from; i < to; i++) {
-            if (visible.length() > 0) visible.append("\\n");
+            if (visible.length() > 0) visible.append("\n");
             visible.append(i == active ? "▶ " : "  ").append(syncedLyrics.get(i).text);
         }
         lyricsText.setText(visible.toString());
