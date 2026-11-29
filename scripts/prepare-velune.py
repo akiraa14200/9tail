@@ -97,8 +97,8 @@ main_source = main_activity_file.read_text(encoding="utf-8")
 orb_import = "import com.nikhil.yt.orb.BrowserOrbHost"
 if orb_import not in main_source:
     main_source = main_source.replace(
-        "package com.nikhil.yt\\n",
-        "package com.nikhil.yt\\n\\n" + orb_import + "\\n",
+        "package com.nikhil.yt\n",
+        "package com.nikhil.yt\n\n" + orb_import + "\n",
         1,
     )
 
@@ -147,7 +147,7 @@ text = re.sub(
 )
 
 main_activity = re.search(
-    r'(<activity\\b(?=[^>]*android:name=".MainActivity")[\\s\\S]*?</activity>)',
+    r'(<activity\b(?=[^>]*android:name=".MainActivity")[\s\\S]*?</activity>)',
     text,
 )
 if not main_activity:
@@ -165,19 +165,19 @@ if "android.intent.action.MAIN" not in main_block:
 elif "android.intent.category.LAUNCHER" not in main_block:
     main_block = main_block.replace(
         "</activity>",
-        '                <category android:name="android.intent.category.LAUNCHER" />\\n            </intent-filter>\\n        </activity>',
+        '                <category android:name="android.intent.category.LAUNCHER" />\n            </intent-filter>\n        </activity>',
         1,
     )
 text = text[:main_activity.start()] + main_block + text[main_activity.end():]
 
 # The app has no system overlay or separate orb Activity.
 text = re.sub(
-    r'\\s*<activity\\b(?=[^>]*android:name=".orb.OrbHomeActivity")[\\s\\S]*?</activity>',
+    r'\s*<activity\b(?=[^>]*android:name=".orb.OrbHomeActivity")[\s\\S]*?</activity>',
     "",
     text,
 )
 text = re.sub(
-    r'\\s*<service\\b(?=[^>]*android:name=".orb.MusicOrbService")[\\s\\S]*?</service>',
+    r'\s*<service\b(?=[^>]*android:name=".orb.MusicOrbService")[\s\\S]*?</service>',
     "",
     text,
 )
