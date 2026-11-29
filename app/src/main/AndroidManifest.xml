@@ -12,8 +12,8 @@
         android:roundIcon="@drawable/nine_tail_icon"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:hardwareAccelerated="true">
-        <activity android:name=".music.MusicActivity" android:exported="false" />
-        <service android:name=".music.MusicPlaybackService" android:exported="true" android:foregroundServiceType="mediaPlayback">
+        <activity android:name="app.ninetail.music.MusicActivity" android:exported="false" />
+        <service android:name="app.ninetail.music.MusicPlaybackService" android:exported="true" android:foregroundServiceType="mediaPlayback">
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>
         </service>
         <activity
