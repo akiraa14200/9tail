@@ -163,7 +163,7 @@ if account_marker in settings_source:
                 break
     if finish is None:
         sys.exit("Unbalanced account settings item.")
-    line_start = settings_source.rfind("\\n", 0, begin) + 1
+    line_start = settings_source.rfind("\n", 0, begin) + 1
     settings_source = settings_source[:line_start] + settings_source[finish:]
 
 # Remove Discord and generic Integration quick actions with balanced parsing.
