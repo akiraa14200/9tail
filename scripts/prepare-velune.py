@@ -16,6 +16,23 @@ if not (VELUNE / "settings.gradle.kts").is_file():
 if not MANIFEST.is_file():
     sys.exit("Velune AndroidManifest.xml was not found.")
 
+# The upstream source snapshot includes gradlew and its JAR but omits the
+# wrapper properties file. AGP 9.1.1 requires Gradle 9.3.1.
+WRAPPER_DIR = VELUNE / "gradle" / "wrapper"
+WRAPPER_DIR.mkdir(parents=True, exist_ok=True)
+WRAPPER_PROPERTIES = WRAPPER_DIR / "gradle-wrapper.properties"
+if not WRAPPER_PROPERTIES.exists():
+    WRAPPER_PROPERTIES.write_text(
+        "distributionBase=GRADLE_USER_HOME\\n"
+        "distributionPath=wrapper/dists\\n"
+        "distributionUrl=https\\://services.gradle.org/distributions/gradle-9.3.1-bin.zip\\n"
+        "networkTimeout=10000\\n"
+        "validateDistributionUrl=true\\n"
+        "zipStoreBase=GRADLE_USER_HOME\\n"
+        "zipStorePath=wrapper/dists\\n",
+        encoding="utf-8",
+    )
+
 for source in SOURCE_ROOT.rglob("*.kt"):
     target = TARGET_ROOT / source.relative_to(SOURCE_ROOT)
     target.parent.mkdir(parents=True, exist_ok=True)
