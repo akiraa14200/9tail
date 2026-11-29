@@ -6,9 +6,17 @@
 Open this repository in Android Studio or use GitHub Actions → **Build 9tail Android APK**.
 The workflow builds an ARM64 release APK and a debug APK.
 
-## Current first build
-This initial version provides a GeckoView browsing surface, address/search field, back/forward,
-home, and reload controls. Multi-tab management, bookmarks, downloads, history, private browsing,
-and settings are planned follow-up work; they are not represented as complete yet.
+## Music subsystem (music-system branch)
+The music feature is an isolated native Android subsystem:
+- Media3 ExoPlayer + MediaSessionService for playback and background controls.
+- Search adapter using the iTunes Search API for catalogue metadata and official preview streams.
+- Local audio import through Android's document picker.
+- SQLite persistence for liked tracks, playlists, recent tracks and playlist membership.
+- Playback queue, shuffle, repeat-one/repeat-all, seek controls and LRCLIB lyrics lookup.
+- Album artwork retrieval and a floating Music Orb entry point in the browser.
 
-The launcher artwork is the supplied nine-tailed fox image.
+**Streaming scope:** the initial online source exposes preview streams returned by the iTunes Search API; it does not claim to provide full-length playback from subscription services. The source interface can be extended with additional authorized providers later.
+
+## Browser
+The browser provides a GeckoView browsing surface, address/search field, navigation controls,
+website catalogue, bookmarks and history.
