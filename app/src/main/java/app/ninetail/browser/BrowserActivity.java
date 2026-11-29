@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.inputmethod.EditorInfo;
@@ -31,6 +32,8 @@ import org.json.JSONObject;
 import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
+
+import app.ninetail.music.MusicActivity;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -221,10 +224,15 @@ public final class BrowserActivity extends Activity {
         bookmarksButton.setOnClickListener(v -> showSavedItems("Bookmarks"));
         quickActions.addView(bookmarksButton, new LinearLayout.LayoutParams(0, -1, 1));
         View quickGap = new View(this);
-        quickActions.addView(quickGap, new LinearLayout.LayoutParams(dp(9), 1));
+        quickActions.addView(quickGap, new LinearLayout.LayoutParams(dp(6), 1));
         Button historyButton = smallButton("◷  History");
         historyButton.setOnClickListener(v -> showSavedItems("History"));
         quickActions.addView(historyButton, new LinearLayout.LayoutParams(0, -1, 1));
+        View musicGap = new View(this);
+        quickActions.addView(musicGap, new LinearLayout.LayoutParams(dp(6), 1));
+        Button musicButton = smallButton("♫  Music");
+        musicButton.setOnClickListener(v -> openMusic());
+        quickActions.addView(musicButton, new LinearLayout.LayoutParams(0, -1, 1));
         page.addView(quickActions, quickParams);
 
         TextView eyebrow = text("YOUR ANIME & MANGA DESTINATION", 10, BLUE, true);
@@ -438,6 +446,48 @@ public final class BrowserActivity extends Activity {
         return card;
     }
 
+
+    private void openMusic() {
+        startActivity(new Intent(this, MusicActivity.class));
+    }
+
+    private void addMusicOrb() {
+        TextView orb = text("♫", 22, TEXT, true);
+        orb.setGravity(Gravity.CENTER);
+        orb.setBackground(round(Color.rgb(69, 111, 174), 28));
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(dp(56), dp(56),
+            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        params.rightMargin = dp(12);
+        orb.setElevation(dp(10));
+        orb.setOnClickListener(v -> openMusic());
+        final float[] down = new float[2];
+        final int[] origin = new int[2];
+        orb.setOnTouchListener((view, event) -> {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                down[0] = event.getRawX();
+                down[1] = event.getRawY();
+                origin[0] = lp.rightMargin;
+                origin[1] = lp.topMargin;
+                return true;
+            }
+            if (event.getAction() == MotionEvent.ACTION_MOVE) {
+                lp.rightMargin = Math.max(0, origin[0] - (int)(event.getRawX() - down[0]));
+                lp.topMargin = Math.max(0, origin[1] + (int)(event.getRawY() - down[1]));
+                lp.gravity = Gravity.RIGHT | Gravity.TOP;
+                view.setLayoutParams(lp);
+                return true;
+            }
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+                if (Math.abs(event.getRawX() - down[0]) < dp(8)
+                    && Math.abs(event.getRawY() - down[1]) < dp(8)) openMusic();
+                return true;
+            }
+            return true;
+        });
+        content.addView(orb, params);
+    }
+
     private void showBrowser(String initialUrl) {
         showBrowser(initialUrl, true);
     }
@@ -493,6 +543,7 @@ public final class BrowserActivity extends Activity {
         addControl(controls, "Tabs " + tabs.size(), this::showTabsDialog);
         page.addView(controls);
         content.addView(page, new FrameLayout.LayoutParams(-1, -1));
+        addMusicOrb();
 
         String target = normalizeUrl(initialUrl);
         address.setText(target);
