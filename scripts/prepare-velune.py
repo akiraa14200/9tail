@@ -64,6 +64,22 @@ for source in SOURCE_ROOT.rglob("*.kt"):
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, target)
 
+# SettingsScreen must resolve its Hilt ViewModel from the current Compose
+# ViewModelStoreOwner, not by assuming LocalContext is an Activity. This keeps
+# the screen usable in both the normal Activity and a future overlay host that
+# provides its own lifecycle/ViewModel owners.
+settings_screen = TARGET_ROOT / "com" / "nikhil" / "yt" / "ui" / "screens" / "settings" / "SettingsScreen.kt"
+if not settings_screen.is_file():
+    sys.exit("Velune SettingsScreen.kt was not found.")
+settings_text = settings_screen.read_text(encoding="utf-8")
+activity_bound_lookup = "hiltViewModel(context as androidx.activity.ComponentActivity)"
+owner_aware_lookup = "hiltViewModel()"
+if activity_bound_lookup in settings_text:
+    settings_text = settings_text.replace(activity_bound_lookup, owner_aware_lookup, 1)
+elif owner_aware_lookup not in settings_text:
+    sys.exit("Could not find the expected SettingsScreen Hilt ViewModel lookup.")
+settings_screen.write_text(settings_text, encoding="utf-8")
+
 text = MANIFEST.read_text(encoding="utf-8")
 
 for permission in (
