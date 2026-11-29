@@ -135,7 +135,6 @@ def remove_balanced_call(source: str, call: str, marker: str, label: str) -> str
 for marker, label in [
     ('title = stringResource(R.string.content)', "Content row"),
     ('title = stringResource(R.string.about)', "About row"),
-    ('icon = painterResource(R.drawable.discord)', "Discord row"),
 ]:
     settings_source = remove_balanced_call(settings_source, "PremiumSettingsItem", marker, label)
 
@@ -169,8 +168,8 @@ if account_marker in settings_source:
 
 # Remove Discord and generic Integration quick actions with balanced parsing.
 for marker, label in [
-    ('icon = painterResource(R.drawable.discord)', "Discord integration action"),
-    ('icon = painterResource(R.drawable.integration)', "Integration action"),
+    ('label = stringResource(R.string.discord)', "Discord integration action"),
+    ('label = stringResource(R.string.integration)', "Integration action"),
 ]:
     if marker in settings_source:
         settings_source = remove_balanced_call(settings_source, "SettingsIntegrationAction", marker, label)
