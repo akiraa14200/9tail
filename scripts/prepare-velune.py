@@ -60,6 +60,10 @@ elif fallback_signing not in gradle_text:
 GRADLE_BUILD.write_text(gradle_text, encoding="utf-8")
 
 for source in SOURCE_ROOT.rglob("*.kt"):
+    # The original full-screen launcher and overlay service are superseded by
+    # MainActivity hosting the orb and Velune UI in one in-app Compose window.
+    if source.name in {"OrbHomeActivity.kt", "MusicOrbService.kt"}:
+        continue
     target = TARGET_ROOT / source.relative_to(SOURCE_ROOT)
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, target)
@@ -85,6 +89,53 @@ if replaced_activity_lookups != 4:
         f"found {replaced_activity_lookups}."
     )
 
+# Wrap the complete, original Velune Compose application in the compact
+# in-app window host. The original Activity remains the owner of Hilt,
+# lifecycle, Media3 playback, navigation, database and downloads.
+main_activity_file = TARGET_ROOT / "com" / "nikhil" / "yt" / "MainActivity.kt"
+main_source = main_activity_file.read_text(encoding="utf-8")
+orb_import = "import com.nikhil.yt.orb.BrowserOrbHost"
+if orb_import not in main_source:
+    main_source = main_source.replace(
+        "package com.nikhil.yt\\n",
+        "package com.nikhil.yt\\n\\n" + orb_import + "\\n",
+        1,
+    )
+
+velune_root = """            ) {
+                BoxWithConstraints(
+                    modifier ="""
+if main_source.count(velune_root) != 1:
+    sys.exit("Could not uniquely locate VeluneTheme's root BoxWithConstraints.")
+main_source = main_source.replace(
+    velune_root,
+    """            ) {
+                BrowserOrbHost {
+                BoxWithConstraints(
+                    modifier =""",
+    1,
+)
+closing = """                }
+            }
+        }
+    }
+
+    private fun handleDeepLinkIntent"""
+if main_source.count(closing) != 1:
+    sys.exit("Could not uniquely locate the end of Velune's setContent block.")
+main_source = main_source.replace(
+    closing,
+    """                }
+                }
+            }
+        }
+    }
+
+    private fun handleDeepLinkIntent""",
+    1,
+)
+main_activity_file.write_text(main_source, encoding="utf-8")
+
 text = MANIFEST.read_text(encoding="utf-8")
 
 # This is an in-app Compose window, not a system overlay.
@@ -96,44 +147,39 @@ text = re.sub(
 )
 
 main_activity = re.search(
-    r'(<activity\b(?=[^>]*android:name=".MainActivity")[\s\S]*?</activity>)',
+    r'(<activity\\b(?=[^>]*android:name=".MainActivity")[\\s\\S]*?</activity>)',
     text,
 )
 if not main_activity:
     sys.exit("Could not find Velune MainActivity declaration in the manifest.")
 
 main_block = main_activity.group(1)
-main_block = re.sub(
-    r'\s*<action android:name="android.intent.action.MAIN"\s*/>',
-    "",
-    main_block,
-)
-main_block = re.sub(
-    r'\s*<category android:name="android.intent.category.LAUNCHER"\s*/>',
-    "",
-    main_block,
-)
-text = text[:main_activity.start()] + main_block + text[main_activity.end():]
-
-if 'android:name=".orb.OrbHomeActivity"' not in text:
-    additions = """
-        <activity
-            android:name=".orb.OrbHomeActivity"
-            android:exported="true"
-            android:theme="@style/Theme.VeluneApp">
+if "android.intent.action.MAIN" not in main_block:
+    launcher_filter = """
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
 """
-    text = text.replace("    </application>", additions + "    </application>", 1)
+    main_block = main_block.replace("</activity>", launcher_filter + "        </activity>", 1)
+elif "android.intent.category.LAUNCHER" not in main_block:
+    main_block = main_block.replace(
+        "</activity>",
+        '                <category android:name="android.intent.category.LAUNCHER" />\\n            </intent-filter>\\n        </activity>',
+        1,
+    )
+text = text[:main_activity.start()] + main_block + text[main_activity.end():]
 
-# Remove any legacy overlay service declaration; the orb is hosted by the launcher Activity.
+# The app has no system overlay or separate orb Activity.
 text = re.sub(
-    r'\s*<service\b(?=[^>]*android:name="\.orb\.MusicOrbService")[\s\S]*?</service>',
+    r'\\s*<activity\\b(?=[^>]*android:name=".orb.OrbHomeActivity")[\\s\\S]*?</activity>',
+    "",
+    text,
+)
+text = re.sub(
+    r'\\s*<service\\b(?=[^>]*android:name=".orb.MusicOrbService")[\\s\\S]*?</service>',
     "",
     text,
 )
 MANIFEST.write_text(text, encoding="utf-8")
-print("Prepared Velune with the orb-first launcher and floating music controller.")
+print("Prepared Velune MainActivity with the real music UI inside the in-app orb window.")
