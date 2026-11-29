@@ -64,21 +64,26 @@ for source in SOURCE_ROOT.rglob("*.kt"):
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, target)
 
-# SettingsScreen must resolve its Hilt ViewModel from the current Compose
-# ViewModelStoreOwner, not by assuming LocalContext is an Activity. This keeps
-# the screen usable in both the normal Activity and a future overlay host that
-# provides its own lifecycle/ViewModel owners.
-settings_screen = TARGET_ROOT / "com" / "nikhil" / "yt" / "ui" / "screens" / "settings" / "SettingsScreen.kt"
-if not settings_screen.is_file():
-    sys.exit("Velune SettingsScreen.kt was not found.")
-settings_text = settings_screen.read_text(encoding="utf-8")
+# Screens must resolve Hilt ViewModels from Compose's current
+# ViewModelStoreOwner, not by assuming LocalContext is an Activity. The pinned
+# Velune source has this Activity cast in several account/settings screens.
 activity_bound_lookup = "hiltViewModel(context as androidx.activity.ComponentActivity)"
 owner_aware_lookup = "hiltViewModel()"
-if activity_bound_lookup in settings_text:
-    settings_text = settings_text.replace(activity_bound_lookup, owner_aware_lookup, 1)
-elif owner_aware_lookup not in settings_text:
-    sys.exit("Could not find the expected SettingsScreen Hilt ViewModel lookup.")
-settings_screen.write_text(settings_text, encoding="utf-8")
+replaced_activity_lookups = 0
+for source in TARGET_ROOT.rglob("*.kt"):
+    source_text = source.read_text(encoding="utf-8")
+    count = source_text.count(activity_bound_lookup)
+    if count:
+        source.write_text(
+            source_text.replace(activity_bound_lookup, owner_aware_lookup),
+            encoding="utf-8",
+        )
+        replaced_activity_lookups += count
+if replaced_activity_lookups != 4:
+    sys.exit(
+        "Expected 4 Activity-bound Hilt ViewModel lookups in pinned Velune source; "
+        f"found {replaced_activity_lookups}."
+    )
 
 text = MANIFEST.read_text(encoding="utf-8")
 
