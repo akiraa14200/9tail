@@ -147,7 +147,7 @@ text = re.sub(
 )
 
 main_activity = re.search(
-    r'(<activity\b(?=[^>]*android:name=".MainActivity")[\s\\S]*?</activity>)',
+    r'(<activity\b(?=[^>]*android:name=".MainActivity")[\s\S]*?</activity>)',
     text,
 )
 if not main_activity:
@@ -172,12 +172,12 @@ text = text[:main_activity.start()] + main_block + text[main_activity.end():]
 
 # The app has no system overlay or separate orb Activity.
 text = re.sub(
-    r'\s*<activity\b(?=[^>]*android:name=".orb.OrbHomeActivity")[\s\\S]*?</activity>',
+    r'\s*<activity\b(?=[^>]*android:name=".orb.OrbHomeActivity")[\s\S]*?</activity>',
     "",
     text,
 )
 text = re.sub(
-    r'\s*<service\b(?=[^>]*android:name=".orb.MusicOrbService")[\s\\S]*?</service>',
+    r'\s*<service\b(?=[^>]*android:name=".orb.MusicOrbService")[\s\S]*?</service>',
     "",
     text,
 )
