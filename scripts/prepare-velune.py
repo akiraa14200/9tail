@@ -184,6 +184,7 @@ for marker in [
         sys.exit(f"Settings hide-rule verification failed: {marker}")
 
 settings_file.write_text(settings_source, encoding="utf-8")
+print("Applied 9 Tails Settings exclusions: Account, Content, About, Discord and Integration.")
 
 # Rename the installed app label to 9 Tails without changing package IDs.
 for strings_file in (APP / "src" / "main" / "res").glob("values*/strings.xml"):
