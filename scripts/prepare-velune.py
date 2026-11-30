@@ -89,90 +89,68 @@ if replaced_activity_lookups != 4:
         f"found {replaced_activity_lookups}."
     )
 
-# Apply the 9 Tails product identity and simplify the Settings landing page.
+# Apply the 9 Tails product identity. Keep upstream Settings code intact and
+# hide selected rows at the presentation layer instead of deleting Kotlin blocks.
 settings_file = TARGET_ROOT / "com" / "nikhil" / "yt" / "ui" / "screens" / "settings" / "SettingsScreen.kt"
 settings_source = settings_file.read_text(encoding="utf-8")
 
-def remove_balanced_call(source: str, call: str, marker: str, label: str) -> str:
-    hits = [m.start() for m in re.finditer(re.escape(marker), source)]
-    if len(hits) != 1:
-        sys.exit(f"Expected one {label} marker, found {len(hits)}.")
-    pos = hits[0]
-    begin = source.rfind(call + "(", 0, pos)
-    if begin < 0:
-        sys.exit(f"Could not find {call} call for {label}.")
-    open_pos = begin + len(call)
-    depth = 0
-    in_string = False
-    escaped = False
-    for i in range(open_pos, len(source)):
-        ch = source[i]
-        if in_string:
-            if escaped:
-                escaped = False
-            elif ch == "\\\\":
-                escaped = True
-            elif ch == '"':
-                in_string = False
-            continue
-        if ch == '"':
-            in_string = True
-        elif ch == '(':
-            depth += 1
-        elif ch == ')':
-            depth -= 1
-            if depth == 0:
-                finish = i + 1
-                while finish < len(source) and source[finish] in " \\t":
-                    finish += 1
-                if finish < len(source) and source[finish] == ',':
-                    finish += 1
-                return source[:begin] + source[finish:]
-    sys.exit(f"Unbalanced {call} call for {label}.")
+old_integrations = """    val wrappedIntegrations = integrationActions.map { action ->
+        val originalOnClick = action.onClick
+        action.copy(onClick = { resetSearch(); originalOnClick() })
+    }"""
+new_integrations = """    val wrappedIntegrations = integrationActions
+        .filterNot { action ->
+            action.label == stringResource(R.string.discord) ||
+                    action.label == stringResource(R.string.integration)
+        }
+        .map { action ->
+            val originalOnClick = action.onClick
+            action.copy(onClick = { resetSearch(); originalOnClick() })
+        }"""
+if settings_source.count(old_integrations) != 1:
+    sys.exit("Could not uniquely locate the integrations presentation list.")
+settings_source = settings_source.replace(old_integrations, new_integrations, 1)
 
-# Remove only complete settings-row calls; nested keyword lists and callbacks
-# remain correctly paired. These are UI entries, not feature implementations.
-for marker, label in [
-    ('title = stringResource(R.string.content)', "Content row"),
-    ('title = stringResource(R.string.about)', "About row"),
-]:
-    settings_source = remove_balanced_call(settings_source, "PremiumSettingsItem", marker, label)
+old_categories = """    val wrappedCategories = settingsCategories.map { category ->
+        category.copy(
+            items = category.items.map { item ->
+                val originalOnClick = item.onClick
+                item.copy(onClick = { resetSearch(); originalOnClick() })
+            }
+        )
+    }"""
+new_categories = """    val wrappedCategories = settingsCategories
+        .mapNotNull { category ->
+            val visibleItems = category.items.filterNot { item ->
+                item.title == stringResource(R.string.content) ||
+                        item.title == stringResource(R.string.about) ||
+                        item.title == stringResource(R.string.discord) ||
+                        item.title == stringResource(R.string.integration) ||
+                        item.title == stringResource(R.string.account)
+            }
+            if (visibleItems.isEmpty()) {
+                null
+            } else {
+                category.copy(
+                    items = visibleItems.map { item ->
+                        val originalOnClick = item.onClick
+                        item.copy(onClick = { resetSearch(); originalOnClick() })
+                    }
+                )
+            }
+        }"""
+if settings_source.count(old_categories) != 1:
+    sys.exit("Could not uniquely locate the Settings category presentation list.")
+settings_source = settings_source.replace(old_categories, new_categories, 1)
 
-# Remove account-only LazyColumn item by matching its complete brace block.
-account_marker = 'item(key = "account")'
-if account_marker in settings_source:
-    begin = settings_source.index(account_marker)
-    brace = settings_source.index("{", begin)
-    depth = 0
-    in_string = False
-    escaped = False
-    finish = None
-    for i in range(brace, len(settings_source)):
-        ch = settings_source[i]
-        if in_string:
-            if escaped: escaped = False
-            elif ch == "\\\\": escaped = True
-            elif ch == '"': in_string = False
-            continue
-        if ch == '"': in_string = True
-        elif ch == "{": depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                finish = i + 1
-                break
-    if finish is None:
-        sys.exit("Unbalanced account settings item.")
-    line_start = settings_source.rfind("\n", 0, begin) + 1
-    settings_source = settings_source[:line_start] + settings_source[finish:]
-
-# Remove Discord and generic Integration quick actions with balanced parsing.
-for marker, label in [
-    ('label = stringResource(R.string.discord)', "Discord integration action"),
-    ('label = stringResource(R.string.integration)', "Integration action"),
-]:
-    if marker in settings_source:
-        settings_source = remove_balanced_call(settings_source, "SettingsIntegrationAction", marker, label)
+account_item = '                item(key = "account") {'
+if settings_source.count(account_item) != 1:
+    sys.exit("Could not uniquely locate the account card LazyColumn item.")
+settings_source = settings_source.replace(
+    account_item,
+    '                if (false) item(key = "account") {',
+    1,
+)
 
 settings_file.write_text(settings_source, encoding="utf-8")
 
