@@ -33,7 +33,7 @@ fun BrowserOrbHost(content: @Composable () -> Unit) {
         val maxDragX = with(density) { (maxWidth - 88.dp).roundToPx().coerceAtLeast(0) }
         val maxDragY = with(density) { (maxHeight - 112.dp).roundToPx().coerceAtLeast(0) }
 
-        FakeBrowserBackground(Modifier.fillMaxSize())
+        BrowserCatalogScreen(Modifier.fillMaxSize())
 
         if (expanded) {
             Box(
