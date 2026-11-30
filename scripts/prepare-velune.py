@@ -94,21 +94,26 @@ if replaced_activity_lookups != 4:
 settings_file = TARGET_ROOT / "com" / "nikhil" / "yt" / "ui" / "screens" / "settings" / "SettingsScreen.kt"
 settings_source = settings_file.read_text(encoding="utf-8")
 
+# Hide the requested entries at the actual data sources used by the Settings UI.
+# Filtering is done before LazyColumn emits rows, including search results.
+settings_file = TARGET_ROOT / "com" / "nikhil" / "yt" / "ui" / "screens" / "settings" / "SettingsScreen.kt"
+settings_source = settings_file.read_text(encoding="utf-8")
+
 old_integrations = """    val wrappedIntegrations = integrationActions.map { action ->
         val originalOnClick = action.onClick
         action.copy(onClick = { resetSearch(); originalOnClick() })
     }"""
 new_integrations = """    val wrappedIntegrations = integrationActions
         .filterNot { action ->
-            action.label == stringResource(R.string.discord) ||
-                    action.label == stringResource(R.string.integration)
+            action.label.contains("discord", ignoreCase = true) ||
+                    action.label.contains("integration", ignoreCase = true)
         }
         .map { action ->
             val originalOnClick = action.onClick
             action.copy(onClick = { resetSearch(); originalOnClick() })
         }"""
 if settings_source.count(old_integrations) != 1:
-    sys.exit("Could not uniquely locate the integrations presentation list.")
+    sys.exit("Could not uniquely locate the integrations list.")
 settings_source = settings_source.replace(old_integrations, new_integrations, 1)
 
 old_categories = """    val wrappedCategories = settingsCategories.map { category ->
@@ -119,38 +124,64 @@ old_categories = """    val wrappedCategories = settingsCategories.map { categor
             }
         )
     }"""
-new_categories = """    val wrappedCategories = settingsCategories
-        .mapNotNull { category ->
-            val visibleItems = category.items.filterNot { item ->
-                item.title == stringResource(R.string.content) ||
-                        item.title == stringResource(R.string.about) ||
-                        item.title == stringResource(R.string.discord) ||
-                        item.title == stringResource(R.string.integration) ||
-                        item.title == stringResource(R.string.account)
-            }
-            if (visibleItems.isEmpty()) {
-                null
-            } else {
-                category.copy(
-                    items = visibleItems.map { item ->
-                        val originalOnClick = item.onClick
-                        item.copy(onClick = { resetSearch(); originalOnClick() })
-                    }
-                )
-            }
-        }"""
+new_categories = """    val wrappedCategories = settingsCategories.mapNotNull { category ->
+        val retainedItems = category.items.filterNot { item ->
+            item.title.contains("content", ignoreCase = true) ||
+                    item.title.contains("about", ignoreCase = true) ||
+                    item.title.contains("discord", ignoreCase = true) ||
+                    item.title.contains("integration", ignoreCase = true) ||
+                    item.title.contains("account", ignoreCase = true)
+        }
+        if (retainedItems.isEmpty()) {
+            null
+        } else {
+            category.copy(
+                items = retainedItems.map { item ->
+                    val originalOnClick = item.onClick
+                    item.copy(onClick = { resetSearch(); originalOnClick() })
+                }
+            )
+        }
+    }"""
 if settings_source.count(old_categories) != 1:
-    sys.exit("Could not uniquely locate the Settings category presentation list.")
+    sys.exit("Could not uniquely locate the Settings categories list.")
 settings_source = settings_source.replace(old_categories, new_categories, 1)
 
-account_item = '                item(key = "account") {'
-if settings_source.count(account_item) != 1:
-    sys.exit("Could not uniquely locate the account card LazyColumn item.")
-settings_source = settings_source.replace(
-    account_item,
-    '                if (false) item(key = "account") {',
-    1,
-)
+old_internal = """    val wrappedInternalSettings = internalSettingsItems.map { item ->
+        val originalOnClick = item.onClick
+        item.copy(onClick = { resetSearch(); originalOnClick() })
+    }"""
+new_internal = """    val wrappedInternalSettings = internalSettingsItems
+        .filterNot { item ->
+            item.title.contains("discord", ignoreCase = true) ||
+                    item.title.contains("integration", ignoreCase = true) ||
+                    item.subtitle?.contains("integration", ignoreCase = true) == true ||
+                    item.subtitle?.contains("discord", ignoreCase = true) == true
+        }
+        .map { item ->
+            val originalOnClick = item.onClick
+            item.copy(onClick = { resetSearch(); originalOnClick() })
+        }"""
+if settings_source.count(old_internal) != 1:
+    sys.exit("Could not uniquely locate the internal Settings search list.")
+settings_source = settings_source.replace(old_internal, new_internal, 1)
+
+old_account = '                item(key = "account") {'
+new_account = '                if (false) item(key = "account") {'
+if settings_source.count(old_account) != 1:
+    sys.exit("Could not uniquely locate the Account card item.")
+settings_source = settings_source.replace(old_account, new_account, 1)
+
+# Assert the generated source has all hide rules before allowing the build to continue.
+for marker in [
+    'item.title.contains("content", ignoreCase = true)',
+    'item.title.contains("about", ignoreCase = true)',
+    'action.label.contains("discord", ignoreCase = true)',
+    'item.title.contains("discord", ignoreCase = true)',
+    'if (false) item(key = "account")',
+]:
+    if marker not in settings_source:
+        sys.exit(f"Settings hide-rule verification failed: {marker}")
 
 settings_file.write_text(settings_source, encoding="utf-8")
 
