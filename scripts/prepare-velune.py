@@ -184,44 +184,8 @@ for marker in [
         sys.exit(f"Settings hide-rule verification failed: {marker}")
 
 
-# Apply a second, render-site exclusion so the hidden entries cannot leak
-# through the blank-query (normal Settings landing page) rendering path.
-render_integrations = """                            val toShow = if (queryText.isBlank()) {
-                                wrappedIntegrations
-                            } else {
-                                filteredIntegrations
-                            }"""
-render_integrations_hidden = """                            val toShow = (if (queryText.isBlank()) {
-                                wrappedIntegrations
-                            } else {
-                                filteredIntegrations
-                            }).filterNot { action ->
-                                action.label.equals(stringResource(R.string.discord), ignoreCase = true) ||
-                                        action.label.equals(stringResource(R.string.integration), ignoreCase = true)
-                            }"""
-if settings_source.count(render_integrations) != 1:
-    sys.exit("Could not uniquely locate the actual integrations rendering branch.")
-settings_source = settings_source.replace(render_integrations, render_integrations_hidden, 1)
-
-render_categories = """                    val categoriesToShow = if (queryText.isBlank()) {
-                        wrappedCategories
-                    } else {
-                        filteredCategories
-                    }"""
-render_categories_hidden = """                    val categoriesToShow = (if (queryText.isBlank()) {
-                        wrappedCategories
-                    } else {
-                        filteredCategories
-                    }).mapNotNull { category ->
-                        val visibleItems = category.items.filterNot { item ->
-                            item.title.equals(stringResource(R.string.content), ignoreCase = true) ||
-                                    item.title.equals(stringResource(R.string.about), ignoreCase = true)
-                        }
-                        if (visibleItems.isEmpty()) null else category.copy(items = visibleItems)
-                    }"""
-if settings_source.count(render_categories) != 1:
-    sys.exit("Could not uniquely locate the actual Settings category rendering branch.")
-settings_source = settings_source.replace(render_categories, render_categories_hidden, 1)
+# The wrapped data sources above feed both the normal Settings screen and search results.
+# Do not call stringResource() from non-composable collection lambdas here.
 
 settings_file.write_text(settings_source, encoding="utf-8")
 print("Applied 9 Tails Settings exclusions: Account, Content, About, Discord and Integration.")
