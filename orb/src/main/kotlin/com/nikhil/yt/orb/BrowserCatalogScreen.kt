@@ -127,7 +127,7 @@ fun BrowserCatalogScreen(modifier: Modifier = Modifier) {
             ) {
                 BrowserAction("‹", canGoBack) { webView?.goBack() }
                 BrowserAction("›", canGoForward) { webView?.goForward() }
-                BrowserAction("⌂", true) { activeUrl = null; pageTitle = ""; address = "" }
+                BrowserAction("⌂", true) { webView?.stopLoading(); webView?.destroy(); webView = null; activeUrl = null; pageTitle = ""; address = "" }
                 BasicTextField(
                     value = address,
                     onValueChange = { address = it },
