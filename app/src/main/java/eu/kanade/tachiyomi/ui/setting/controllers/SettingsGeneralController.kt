@@ -54,6 +54,7 @@ class SettingsGeneralController : SettingsLegacyController() {
                 -1 -> MR.strings.library
                 -2 -> MR.strings.recents
                 -3 -> MR.strings.browse
+                -4 -> MR.strings.home
                 else -> MR.strings.last_used_library_recents
             }
             entriesRes = arrayOf(
@@ -61,8 +62,9 @@ class SettingsGeneralController : SettingsLegacyController() {
                 MR.strings.library,
                 MR.strings.recents,
                 MR.strings.browse,
+                MR.strings.home,
             )
-            entryValues = (0 downTo -3).toList()
+            entryValues = (0 downTo -4).toList()
             defaultValue = 0
             customSelectedValue = when (val value = preferences.startingTab().get()) {
                 in -3..-1 -> value
@@ -75,10 +77,11 @@ class SettingsGeneralController : SettingsLegacyController() {
                     -1 -> MR.strings.library
                     -2 -> MR.strings.recents
                     -3 -> MR.strings.browse
+                    -4 -> MR.strings.home
                     else -> MR.strings.last_used_library_recents
                 }
                 customSelectedValue = when (newValue) {
-                    in -3..-1 -> newValue as Int
+                    in -4..-1 -> newValue as Int
                     else -> 0
                 }
                 true
