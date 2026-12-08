@@ -133,7 +133,6 @@ fun ExtensionReadPicker(
                             page?.mangas.orEmpty().forEach { manga ->
                                 if (found.none { it.url == manga.url }) found += manga
                             }
-                            if (found.isNotEmpty()) break
                         }
                         if (found.isEmpty()) null else ExtensionReadMatch(source, found.take(12))
                     }
