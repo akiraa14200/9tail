@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +52,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ryko.domain.manga.interactor.GetManga
 import ryko.domain.manga.interactor.InsertManga
@@ -73,12 +75,31 @@ fun ExtensionReadPicker(
     val sourceManager = remember { Injekt.get<SourceManager>() }
     val getManga = remember { Injekt.get<GetManga>() }
     val insertManga = remember { Injekt.get<InsertManga>() }
+    val scope = rememberCoroutineScope()
     var matches by remember { mutableStateOf<List<ExtensionReadMatch>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var hasInstalledSources by remember { mutableStateOf(true) }
     var expandedSource by remember { mutableStateOf<Long?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var selecting by remember { mutableStateOf(false) }
+
+    fun chooseEntry(source: CatalogueSource, entry: SManga) {
+        if (selecting) return
+        selecting = true
+        scope.launch {
+            try {
+                val local = getManga.awaitByUrlAndSource(entry.url, source.id) ?:
+                    Manga.create(entry.url, entry.title, source.id).also { manga ->
+                        manga.copyFrom(entry)
+                        manga.id = insertManga.await(manga)
+                    }
+                onMangaSelected(local)
+            } catch (error: Exception) {
+                errorMessage = error.message ?: "Could not open this entry. Try another result."
+                selecting = false
+            }
+        }
+    }
 
     LaunchedEffect(title, alternativeTitles) {
         loading = true
@@ -127,7 +148,7 @@ fun ExtensionReadPicker(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.94f).widthIn(max = 560.dp).heightIn(max = 240.dp, max = 760.dp),
+            modifier = Modifier.fillMaxWidth(0.94f).widthIn(max = 560.dp).heightIn(min = 240.dp, max = 760.dp),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
@@ -227,9 +248,7 @@ fun ExtensionReadPicker(
                                             match.entries.forEach { entry ->
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth()
-                                                        .clickable(enabled = !selecting) {
-                                                            selecting = true
-                                                        }
+                                                        .clickable(enabled = !selecting) { chooseEntry(match.source, entry) }
                                                         .padding(6.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                 ) {
@@ -246,14 +265,6 @@ fun ExtensionReadPicker(
                                                         maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis,
                                                     )
-                                                    Button(
-                                                        enabled = !selecting,
-                                                        onClick = {
-                                                            selecting = true
-                                                        },
-                                                    ) {
-                                                        Text("Select")
-                                                    }
                                                 }
                                             }
                                         }
