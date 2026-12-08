@@ -48,6 +48,7 @@ open class GlobalSearchController(
     protected val initialQuery: String? = null,
     val extensionFilter: String? = null,
     bundle: Bundle? = null,
+    searchAllInstalled: Boolean = false,
 ) : BaseCoroutineController<SourceGlobalSearchControllerBinding, GlobalSearchPresenter>(bundle),
     SearchControllerInterface,
     GlobalSearchAdapter.OnTitleClickListener,
@@ -100,7 +101,7 @@ open class GlobalSearchController(
         return customTitle ?: presenter.query
     }
 
-    override val presenter = GlobalSearchPresenter(initialQuery, extensionFilter)
+    override val presenter = GlobalSearchPresenter(initialQuery, extensionFilter, searchAllInstalled = searchAllInstalled)
 
     override fun onTitleClick(position: Int) {
         val source = adapter?.getItem(position)?.source ?: return
