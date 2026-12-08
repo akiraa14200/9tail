@@ -11,6 +11,10 @@
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <!--Standard Material colors -->
+        <!-- Expressive M3 shapes applied to components throughout the app. -->
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Ryko.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Ryko.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Ryko.Large</item>
         <item name="colorPrimary">@color/primaryTachiyomi</item>
         <item name="colorPrimaryInverse">@color/primaryInverseTachiyomi</item>
         <item name="colorPrimaryVariant">@color/primaryVariantTachiyomi</item>
