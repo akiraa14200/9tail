@@ -1,0 +1,67 @@
+name: Ryko Host Validation
+
+on:
+  push:
+    branches:
+      - ryko-anilist-integration
+    paths:
+      - ".github/workflows/ryko-host-validation.yml"
+      - "Ryko-feature-anilist-account-library-sync.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: ryko-anilist-integration
+
+      - name: Extract uploaded Ryko project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _ryko_host
+          unzip -q Ryko-feature-anilist-account-library-sync.zip -d _ryko_host
+          ROOT="$(find _ryko_host -type f -name gradlew -print -quit | xargs -r dirname)"
+          if [ -z "$ROOT" ]; then
+            echo "No Gradle wrapper found in uploaded Ryko archive." >&2
+            find _ryko_host -maxdepth 4 -type f | sort | head -200
+            exit 1
+          fi
+          echo "RYKO_ROOT=$ROOT" >> "$GITHUB_ENV"
+          find "$ROOT" -maxdepth 5 -type f | sort > ryko-source-inventory.txt
+          echo "Extracted project root: $ROOT"
+          sed -n '1,240p' ryko-source-inventory.txt
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x "$RYKO_ROOT/gradlew"
+
+      - name: Build uploaded Ryko host app
+        working-directory: ${{ env.RYKO_ROOT }}
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload source inventory and debug APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ryko-host-validation
+          path: |
+            ryko-source-inventory.txt
+            _ryko_host/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 7
