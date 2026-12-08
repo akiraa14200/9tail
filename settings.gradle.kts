@@ -1,21 +1,42 @@
 pluginManagement {
     repositories {
-        google()
-        // Google-hosted Maven Central mirror reduces CI failures from Maven Central rate limits.
-        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-        mavenCentral()
         gradlePluginPortal()
+        mavenCentral()
+        google()
     }
 }
+
 dependencyResolutionManagement {
+    versionCatalogs {
+        create("androidx") {
+            from(files("gradle/androidx.versions.toml"))
+        }
+        create("compose") {
+            from(files("gradle/compose.versions.toml"))
+        }
+        create("kotlinx") {
+            from(files("gradle/kotlinx.versions.toml"))
+        }
+    }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google()
-        // Prefer the mirror for Maven Central artifacts, including Android Lint's dependencies.
-        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
-        maven { url = uri("https://maven.mozilla.org/maven2/") }
+        google()
+        maven("https://jitpack.io")
+        maven("https://plugins.gradle.org/m2/")
+        maven("https://s01.oss.sonatype.org/content/repositories/releases/")
     }
 }
-rootProject.name = "9tail"
+
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
+rootProject.name = "Yokai"
 include(":app")
+include(":core:archive")
+include(":core:main")
+include(":data")
+include(":domain")
+include(":i18n")
+include(":presentation:core")
+//include(":presentation:widget")
+include(":source:api")
