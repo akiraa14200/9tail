@@ -47,13 +47,14 @@ class AnilistCatalogueApi(client: OkHttpClient, private val json: Json) {
                 pageInfo { hasNextPage }
                 media(type: MANGA, search: ${'$'}search, sort: [POPULARITY_DESC], format_not_in: [NOVEL]) {
                   id
-                  title { userPreferred }
+                  title { userPreferred romaji english native }
                   coverImage { large }
                   format
                   status
                   chapters
                   description
                   averageScore
+                  popularity
                   startDate { year month day }
                 }
               }
@@ -88,11 +89,12 @@ data class CatalogueManga(
     val chapters: Int? = null,
     val description: String? = null,
     val averageScore: Int? = null,
+    val popularity: Int? = null,
     val startDate: CatalogueDate? = null,
 )
 
 @Serializable
-data class CatalogueTitle(val userPreferred: String)
+data class CatalogueTitle(val userPreferred: String, val romaji: String? = null, val english: String? = null, val native: String? = null)
 
 @Serializable
 data class CatalogueCover(val large: String)
