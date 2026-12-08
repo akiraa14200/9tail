@@ -188,7 +188,11 @@ class MangaDetailsController :
         this.presenter = MangaDetailsPresenter(mangaId)
     }
 
-    constructor(bundle: Bundle) : this(bundle.getLong(Constants.MANGA_EXTRA)) {
+    constructor(bundle: Bundle) : this(
+        bundle.getLong(Constants.MANGA_EXTRA),
+        fromCatalogue = bundle.getBoolean(FROM_CATALOGUE_EXTRA, false),
+        chapterListOnly = bundle.getBoolean(CHAPTER_LIST_ONLY_EXTRA, false),
+    ) {
         val notificationId = bundle.getInt("notificationId", -1)
         val context = applicationContext ?: return
         if (notificationId > -1) {
