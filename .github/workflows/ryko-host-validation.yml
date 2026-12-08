@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/ryko-host-validation.yml"
       - "Ryko-feature-anilist-account-library-sync.zip"
+      - "_ryko_host/**"
   workflow_dispatch:
 
 permissions:
@@ -27,7 +28,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _ryko_host
-          unzip -q Ryko-feature-anilist-account-library-sync.zip -d _ryko_host
+          if [ ! -f "_ryko_host/Ryko-feature-anilist-account-library-sync/gradlew" ]; then
+            unzip -q Ryko-feature-anilist-account-library-sync.zip -d _ryko_host
+          fi
           ROOT="$(find _ryko_host -type f -name gradlew -print -quit | xargs -r dirname)"
           if [ -z "$ROOT" ]; then
             echo "No Gradle wrapper found in uploaded Ryko archive." >&2
