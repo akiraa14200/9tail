@@ -146,6 +146,7 @@ import uy.kohesive.injekt.injectLazy
 import ryko.core.migration.Migrator
 import ryko.domain.base.BasePreferences
 import ryko.domain.recents.interactor.GetRecents
+import ryko.domain.storage.StoragePreferences
 import ryko.i18n.MR
 import ryko.presentation.core.Constants
 import ryko.presentation.extension.repo.ExtensionRepoController
@@ -211,6 +212,19 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         }
 
     private val basePreferences: BasePreferences by injectLazy()
+    private val storagePreferences: StoragePreferences by injectLazy()
+
+    private val requestStorageFolder =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) {
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                applicationContext.tryTakePersistableUriPermission(uri, flags)
+                storagePreferences.baseStorageDirectory().set(uri.toString())
+            }
+            // A cancelled picker falls back to app-specific storage. The user can change it later
+            // from Settings > Data > Storage.
+            basePreferences.storagePickerPrompted().set(true)
+        }
 
     // Ideally we want this to be inside the controller itself, but Conductor doesn't support the new ActivityResult API
     // Should be fine once we moved completely to Compose..... someday....
@@ -561,6 +575,12 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             // Set start screen
             if (!handleIntentAction(intent)) {
                 goToStartingTab()
+            }
+        }
+
+        binding.root.post {
+            if (!basePreferences.storagePickerPrompted().get()) {
+                requestStorageFolder.launch(null)
             }
         }
 
