@@ -170,7 +170,8 @@ class MangaDetailsController :
         smartSearchConfig: BrowseController.SmartSearchConfig? = null,
         update: Boolean = false,
         shouldLockIfNeeded: Boolean = false,
-    ) : super(bundle(manga?.id, fromCatalogue, smartSearchConfig, update)) {
+        chapterListOnly: Boolean = false,
+    ) : super(bundle(manga?.id, fromCatalogue, smartSearchConfig, update, chapterListOnly)) {
         this.shouldLockIfNeeded = shouldLockIfNeeded
         this.presenter = MangaDetailsPresenter(manga?.id!!).apply { setCurrentManga(manga) }
     }
@@ -181,7 +182,8 @@ class MangaDetailsController :
         smartSearchConfig: BrowseController.SmartSearchConfig? = null,
         update: Boolean = false,
         shouldLockIfNeeded: Boolean = false,
-    ) : super(bundle(mangaId, fromCatalogue, smartSearchConfig, update)) {
+        chapterListOnly: Boolean = false,
+    ) : super(bundle(mangaId, fromCatalogue, smartSearchConfig, update, chapterListOnly)) {
         this.shouldLockIfNeeded = shouldLockIfNeeded
         this.presenter = MangaDetailsPresenter(mangaId)
     }
@@ -208,6 +210,7 @@ class MangaDetailsController :
     private var snack: Snackbar? = null
     val shouldLockIfNeeded: Boolean
     val fromCatalogue = args.getBoolean(FROM_CATALOGUE_EXTRA, false)
+    private val chapterListOnly = args.getBoolean(CHAPTER_LIST_ONLY_EXTRA, false)
     private var trackingBottomSheet: TrackingBottomSheet? = null
     private var startingRangeChapterPos: Int? = null
     private var rangeMode: RangeMode? = null
@@ -451,7 +454,7 @@ class MangaDetailsController :
 
     /** Check if device is tablet, and use a second recycler to hold the details header if so */
     private fun setTabletMode(view: View) {
-        isTablet = view.context.isTablet() && view.context.isLandscape()
+        isTablet = !chapterListOnly && view.context.isTablet() && view.context.isLandscape()
         binding.tabletOverlay.isVisible = isTablet
         binding.tabletRecycler.isVisible = isTablet
         binding.tabletDivider.isVisible = isTablet
@@ -579,6 +582,9 @@ class MangaDetailsController :
         binding.tabletRecycler.updatePaddingRelative(bottom = systemInsets.bottom)
         val tHeight = toolbarHeight.takeIf { it ?: 0 > 0 } ?: appbarHeight
         headerHeight = tHeight + systemInsets.top
+        if (chapterListOnly) {
+            binding.recycler.updatePaddingRelative(top = headerHeight + 4.dpToPx)
+        }
         binding.swipeRefresh.setProgressViewOffset(false, (-40).dpToPx, headerHeight + offset)
         if (isTablet) {
             binding.tabletOverlay.updateLayoutParams<ViewGroup.LayoutParams> {
@@ -925,6 +931,11 @@ class MangaDetailsController :
     }
 
     private fun addMangaHeader() {
+        if (chapterListOnly) {
+            tabletAdapter?.removeAllScrollableHeaders()
+            adapter?.removeAllScrollableHeaders()
+            return
+        }
         val tabletHeader = presenter.tabletChapterHeaderItem
         if (tabletHeader != null && tabletAdapter?.scrollableHeaders?.isEmpty() == true) {
             tabletAdapter?.removeAllScrollableHeaders()
@@ -1961,6 +1972,7 @@ class MangaDetailsController :
         const val SMART_SEARCH_CONFIG_EXTRA = "smartSearchConfig"
 
         const val FROM_CATALOGUE_EXTRA = "from_catalogue"
+        const val CHAPTER_LIST_ONLY_EXTRA = "chapter_list_only"
 
         private enum class RangeMode {
             Download,
@@ -1974,11 +1986,13 @@ class MangaDetailsController :
             fromCatalogue: Boolean = false,
             smartSearchConfig: BrowseController.SmartSearchConfig? = null,
             update: Boolean = false,
+            chapterListOnly: Boolean = false,
         ) = Bundle().apply {
             putLong(Constants.MANGA_EXTRA, mangaId ?: 0)
             putBoolean(FROM_CATALOGUE_EXTRA, fromCatalogue)
             putParcelable(SMART_SEARCH_CONFIG_EXTRA, smartSearchConfig)
             putBoolean(UPDATE_EXTRA, update)
+            putBoolean(CHAPTER_LIST_ONLY_EXTRA, chapterListOnly)
         }
     }
 
