@@ -49,7 +49,7 @@ val supportedAbis = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 
 android {
     defaultConfig {
-        applicationId = "eu.kanade.tachiyomi"
+        applicationId = "com.ryko.manga"
         versionCode = 162
         versionName = _versionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -70,24 +70,20 @@ android {
         }
     }
 
+    // Package every supported ABI into one installable universal APK.
+    // Keep abiFilters above so the APK includes ARM and x86 native libraries.
     splits {
         abi {
-            isEnable = true
-            reset()
-            // False positive, we have x86 abi support
-            //noinspection ChromeOsAbiSupport
-            include(*supportedAbis.toTypedArray())
-            isUniversalApk = true
+            isEnable = false
         }
     }
 
     buildTypes {
         getByName("debug") {
-            applicationIdSuffix = ".debugYokai"
+            applicationIdSuffix = ".debug"
             versionNameSuffix = "-d${commitCount}"
         }
         getByName("release") {
-            applicationIdSuffix = ".yokai"
             isShrinkResources = true
             isMinifyEnabled = true
             proguardFiles("proguard-android-optimize.txt", "proguard-rules.pro")
@@ -107,7 +103,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks.add("release")
             versionNameSuffix = "-r${commitCount}"
-            applicationIdSuffix = ".nightlyYokai"
+            applicationIdSuffix = ".nightly"
         }
     }
 
@@ -142,6 +138,7 @@ android {
         checkReleaseBuilds = false
     }
 
+    // Preserve the upstream extension API namespace; only the install identity is Ryko.
     namespace = "eu.kanade.tachiyomi"
 }
 
