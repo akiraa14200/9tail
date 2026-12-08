@@ -45,6 +45,24 @@
     <!--=======-->
     <style name="Theme.Widget" />
 
+    <!-- Ryko Material 3 Expressive shape scale used across legacy Material widgets. -->
+    <style name="ShapeAppearance.Ryko.Small" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">14dp</item>
+    </style>
+    <style name="ShapeAppearance.Ryko.Medium" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">22dp</item>
+    </style>
+    <style name="ShapeAppearance.Ryko.Large" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">30dp</item>
+    </style>
+    <style name="ShapeAppearance.Ryko.ExtraLarge" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">36dp</item>
+    </style>
+
     <style name="Theme.Widget.FAB" parent="@style/Widget.Material3.ExtendedFloatingActionButton.Icon.Secondary">
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_width">wrap_content</item>
@@ -76,7 +94,7 @@
     </style>
 
     <style name="Widget.Tachiyomi.CardView.Elevated" parent="Widget.Material3.CardView.Elevated">
-        <item name="shapeAppearance">?attr/shapeAppearanceCornerSmall</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Ryko.Medium</item>
     </style>
 
     <style name="Widget.Tachiyomi.CardView.Outlined" parent="Widget.Material3.CardView.Outlined">
@@ -316,7 +334,7 @@
         <item name="rippleColor">?colorControlHighlight</item>
         <item name="android:stateListAnimator">@animator/icon_btn_state_list_anim</item>
         <item name="android:textColor">?attr/colorOnBackground</item>
-        <item name="cornerRadius">20dp</item>
+        <item name="cornerRadius">24dp</item>
     </style>
 
     <style name="Widget.Tachiyomi.Button.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
@@ -330,6 +348,7 @@
         <item name="backgroundTint">@color/mtrl_btn_bg_selector</item>
         <item name="android:textColor">@color/primary_button_text_color_selector</item>
         <item name="android:letterSpacing">0.0</item>
+        <item name="cornerRadius">28dp</item>
     </style>
 
     <style name="Theme.Widget.Button.TextButton" parent="Widget.Material3.Button.TextButton">
@@ -357,7 +376,8 @@
 
     <style name="Widget.Tachiyomi.Chip.Genre" parent="Widget.Material3.Chip.Suggestion.Elevated">
         <item name="chipBackgroundColor">@color/secondary_alpha</item>
-        <item name="chipMinHeight">28dp</item>
+        <item name="chipMinHeight">32dp</item>
+        <item name="chipCornerRadius">18dp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:textAppearance">@style/Theme.TextAppearance.Chip</item>
         <item name="chipStrokeWidth">0dp</item>
