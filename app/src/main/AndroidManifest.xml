@@ -71,6 +71,12 @@
                 <data android:host="add-repo" />
             </intent-filter>
             <meta-data android:name="android.app.searchable" android:resource="@xml/searchable"/>
+            <intent-filter android:label="Ryko manga reading">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ryko" android:host="read" />
+            </intent-filter>
         </activity>
 
         <!--#region MainActivity aliases for App Icon switcher -->

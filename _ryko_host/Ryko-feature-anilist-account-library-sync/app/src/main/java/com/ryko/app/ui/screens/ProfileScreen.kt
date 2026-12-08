@@ -516,7 +516,19 @@ private fun MediaListCard(entry: JSONObject, anime: Boolean, onMediaClick: (Stri
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape))
                 if (!anime) {
                     OutlinedButton(
-                        onClick = { onMediaClick("MANGA", media.optInt("id")) },
+                        onClick = {
+                            val readUri = Uri.Builder()
+                                .scheme("ryko")
+                                .authority("read")
+                                .appendQueryParameter("title", title)
+                                .appendQueryParameter("anilistId", media.optInt("id").toString())
+                                .build()
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, readUri))
+                            }.onFailure {
+                                onMediaClick("MANGA", media.optInt("id"))
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     ) {

@@ -75,6 +75,11 @@ jobs:
             exit 1
           fi
 
+      - name: Build Yokai manga engine
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDevDebug --no-daemon --stacktrace
+
       - name: Make Gradle wrapper executable
         run: chmod +x "$RYKO_ROOT/gradlew"
 

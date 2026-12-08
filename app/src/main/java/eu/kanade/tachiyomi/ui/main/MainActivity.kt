@@ -1136,11 +1136,24 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 }
             }
             Intent.ACTION_VIEW -> {
-                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
-                if (intent.scheme == "tachiyomi" && intent.data?.host == "add-repo") {
-                    intent.data?.getQueryParameter("url")?.let { repoUrl ->
+                val data = intent.data
+                if (data?.scheme == "ryko" && data.host == "read") {
+                    val mangaTitle = data.getQueryParameter("title")?.trim().orEmpty()
+                    if (mangaTitle.isBlank()) return false
+                    nav.selectedItemId = R.id.nav_browse
+                    nav.post {
                         router.popToRoot()
-                        router.pushController(ExtensionRepoController(repoUrl).withFadeTransaction())
+                        router.pushController(
+                            GlobalSearchController(mangaTitle, searchAllInstalled = true).withFadeTransaction(),
+                        )
+                    }
+                } else {
+                    if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                    if (data?.scheme == "tachiyomi" && data.host == "add-repo") {
+                        data.getQueryParameter("url")?.let { repoUrl ->
+                            router.popToRoot()
+                            router.pushController(ExtensionRepoController(repoUrl).withFadeTransaction())
+                        }
                     }
                 }
             }
