@@ -72,23 +72,23 @@ import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.InsertChapter
-import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.chapter.models.ChapterUpdate
-import yokai.domain.download.DownloadPreferences
-import yokai.domain.history.interactor.GetHistory
-import yokai.domain.history.interactor.UpsertHistory
-import yokai.domain.library.LibraryPreferences
-import yokai.domain.manga.interactor.GetManga
-import yokai.domain.manga.interactor.InsertManga
-import yokai.domain.manga.interactor.UpdateManga
-import yokai.domain.manga.models.MangaUpdate
-import yokai.domain.storage.StorageManager
-import yokai.domain.track.interactor.GetTrack
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.domain.category.interactor.GetCategories
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.chapter.interactor.InsertChapter
+import ryko.domain.chapter.interactor.UpdateChapter
+import ryko.domain.chapter.models.ChapterUpdate
+import ryko.domain.download.DownloadPreferences
+import ryko.domain.history.interactor.GetHistory
+import ryko.domain.history.interactor.UpsertHistory
+import ryko.domain.library.LibraryPreferences
+import ryko.domain.manga.interactor.GetManga
+import ryko.domain.manga.interactor.InsertManga
+import ryko.domain.manga.interactor.UpdateManga
+import ryko.domain.manga.models.MangaUpdate
+import ryko.domain.storage.StorageManager
+import ryko.domain.track.interactor.GetTrack
+import ryko.i18n.MR
+import ryko.util.lang.getString
 
 /**
  * Presenter used by the activity to perform background operations.

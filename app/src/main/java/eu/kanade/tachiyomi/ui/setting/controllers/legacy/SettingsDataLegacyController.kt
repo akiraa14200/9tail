@@ -45,12 +45,12 @@ import eu.kanade.tachiyomi.util.view.setTitle
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.backup.BackupPreferences
-import yokai.domain.storage.StorageManager
-import yokai.domain.storage.StoragePreferences
-import yokai.i18n.MR
-import yokai.presentation.settings.screen.BACKUPS_HELP_URL
-import yokai.util.lang.getString
+import ryko.domain.backup.BackupPreferences
+import ryko.domain.storage.StorageManager
+import ryko.domain.storage.StoragePreferences
+import ryko.i18n.MR
+import ryko.presentation.settings.screen.BACKUPS_HELP_URL
+import ryko.util.lang.getString
 import android.R as AR
 import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes

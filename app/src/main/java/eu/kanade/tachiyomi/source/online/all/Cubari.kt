@@ -12,10 +12,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.manga.interactor.GetManga
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.manga.interactor.GetManga
+import ryko.i18n.MR
+import ryko.util.lang.getString
 
 class Cubari(delegate: HttpSource) :
     DelegatedHttpSource(delegate) {

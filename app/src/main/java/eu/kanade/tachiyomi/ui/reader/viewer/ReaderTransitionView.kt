@@ -16,8 +16,8 @@ import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.system.ThemeUtil
-import yokai.presentation.reader.ChapterTransition
-import yokai.presentation.theme.YokaiTheme
+import ryko.presentation.reader.ChapterTransition
+import ryko.presentation.theme.RykoTheme
 
 class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     AbstractComposeView(context, attrs) {
@@ -52,7 +52,7 @@ class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: At
     @Composable
     override fun Content() {
         data?.let {
-            YokaiTheme {
+            RykoTheme {
                 CompositionLocalProvider (
                     LocalTextStyle provides MaterialTheme.typography.bodySmall,
                     LocalContentColor provides ThemeUtil.readerContentColor(it.theme, MaterialTheme.colorScheme.onBackground),

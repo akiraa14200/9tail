@@ -32,18 +32,18 @@ import nl.adaptivity.xmlutil.serialization.XML
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.core.archive.util.archiveReader
-import yokai.core.archive.util.epubReader
-import yokai.core.metadata.COMIC_INFO_FILE
-import yokai.core.metadata.ComicInfo
-import yokai.core.metadata.copyFromComicInfo
-import yokai.core.metadata.toComicInfo
-import yokai.domain.chapter.services.ChapterRecognition
-import yokai.domain.source.SourcePreferences
-import yokai.domain.storage.StorageManager
-import yokai.i18n.MR
-import yokai.util.fillMetadata
-import yokai.util.lang.getString
+import ryko.core.archive.util.archiveReader
+import ryko.core.archive.util.epubReader
+import ryko.core.metadata.COMIC_INFO_FILE
+import ryko.core.metadata.ComicInfo
+import ryko.core.metadata.copyFromComicInfo
+import ryko.core.metadata.toComicInfo
+import ryko.domain.chapter.services.ChapterRecognition
+import ryko.domain.source.SourcePreferences
+import ryko.domain.storage.StorageManager
+import ryko.i18n.MR
+import ryko.util.fillMetadata
+import ryko.util.lang.getString
 
 class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSource {
     companion object {

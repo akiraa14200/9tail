@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    id("yokai.android.library")
+    id("ryko.android.library")
     kotlin("multiplatform")
     alias(kotlinx.plugins.serialization)
 }
@@ -61,7 +61,7 @@ kotlin {
 }
 
 android {
-    namespace = "yokai.core.main"
+    namespace = "ryko.core.main"
 }
 
 tasks {

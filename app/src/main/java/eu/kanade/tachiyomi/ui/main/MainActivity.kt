@@ -143,14 +143,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import uy.kohesive.injekt.injectLazy
-import yokai.core.migration.Migrator
-import yokai.domain.base.BasePreferences
-import yokai.domain.recents.interactor.GetRecents
-import yokai.i18n.MR
-import yokai.presentation.core.Constants
-import yokai.presentation.extension.repo.ExtensionRepoController
-import yokai.presentation.onboarding.OnboardingController
-import yokai.util.lang.getString
+import ryko.core.migration.Migrator
+import ryko.domain.base.BasePreferences
+import ryko.domain.recents.interactor.GetRecents
+import ryko.i18n.MR
+import ryko.presentation.core.Constants
+import ryko.presentation.extension.repo.ExtensionRepoController
+import ryko.presentation.onboarding.OnboardingController
+import ryko.util.lang.getString
 import android.R as AR
 
 @SuppressLint("ResourceType")

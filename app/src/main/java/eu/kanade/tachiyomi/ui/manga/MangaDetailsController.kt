@@ -148,10 +148,10 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import yokai.domain.manga.models.cover
-import yokai.i18n.MR
-import yokai.presentation.core.Constants
-import yokai.util.lang.getString
+import ryko.domain.manga.models.cover
+import ryko.i18n.MR
+import ryko.presentation.core.Constants
+import ryko.util.lang.getString
 import android.R as AR
 
 class MangaDetailsController :

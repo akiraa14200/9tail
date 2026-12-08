@@ -1,11 +1,11 @@
 plugins {
-    id("yokai.android.library")
-    id("yokai.android.library.compose")
+    id("ryko.android.library")
+    id("ryko.android.library.compose")
     kotlin("android")
 }
 
 android {
-    namespace = "yokai.presentation.core"
+    namespace = "ryko.presentation.core"
 
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

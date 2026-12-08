@@ -17,21 +17,21 @@ import eu.kanade.tachiyomi.util.system.launchNow
 import kotlin.math.max
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import yokai.data.DatabaseHandler
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.category.interactor.SetMangaCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.InsertChapter
-import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.history.interactor.GetHistory
-import yokai.domain.history.interactor.UpsertHistory
-import yokai.domain.library.custom.model.CustomMangaInfo
-import yokai.domain.manga.interactor.GetExcludedScanlators
-import yokai.domain.manga.interactor.GetManga
-import yokai.domain.manga.interactor.InsertManga
-import yokai.domain.manga.interactor.UpdateManga
-import yokai.domain.track.interactor.GetTrack
-import yokai.domain.track.interactor.InsertTrack
+import ryko.data.DatabaseHandler
+import ryko.domain.category.interactor.GetCategories
+import ryko.domain.category.interactor.SetMangaCategories
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.chapter.interactor.InsertChapter
+import ryko.domain.chapter.interactor.UpdateChapter
+import ryko.domain.history.interactor.GetHistory
+import ryko.domain.history.interactor.UpsertHistory
+import ryko.domain.library.custom.model.CustomMangaInfo
+import ryko.domain.manga.interactor.GetExcludedScanlators
+import ryko.domain.manga.interactor.GetManga
+import ryko.domain.manga.interactor.InsertManga
+import ryko.domain.manga.interactor.UpdateManga
+import ryko.domain.track.interactor.GetTrack
+import ryko.domain.track.interactor.InsertTrack
 
 class MangaBackupRestorer(
     private val customMangaManager: CustomMangaManager = Injekt.get(),

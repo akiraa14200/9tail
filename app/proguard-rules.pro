@@ -2,7 +2,7 @@
 
 -keep,allowoptimization class eu.kanade.**
 -keep,allowoptimization class tachiyomi.**
--keep,allowoptimization class yokai.**
+-keep,allowoptimization class ryko.**
 
 # Keep common dependencies used in extensions
 -keep,allowoptimization class androidx.preference.** { public protected *; }
@@ -80,11 +80,11 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
--keep,includedescriptorclasses class yokai.**$$serializer { *; }
--keepclassmembers class yokai.** {
+-keep,includedescriptorclasses class ryko.**$$serializer { *; }
+-keepclassmembers class ryko.** {
     *** Companion;
 }
--keepclasseswithmembers class yokai.** {
+-keepclasseswithmembers class ryko.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 

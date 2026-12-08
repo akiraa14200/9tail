@@ -9,13 +9,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.category.interactor.DeleteCategories
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.category.interactor.InsertCategories
-import yokai.domain.category.interactor.UpdateCategories
-import yokai.domain.category.models.CategoryUpdate
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.domain.category.interactor.DeleteCategories
+import ryko.domain.category.interactor.GetCategories
+import ryko.domain.category.interactor.InsertCategories
+import ryko.domain.category.interactor.UpdateCategories
+import ryko.domain.category.models.CategoryUpdate
+import ryko.i18n.MR
+import ryko.util.lang.getString
 
 /**
  * Presenter of [CategoryController]. Used to manage the categories of the library.

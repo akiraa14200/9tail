@@ -9,8 +9,8 @@ import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notificationManager
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.i18n.MR
+import ryko.util.lang.getString
 import android.R as AR
 
 class ExtensionInstallNotifier(private val context: Context) {

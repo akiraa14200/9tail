@@ -32,10 +32,10 @@ import java.io.File
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.manga.interactor.GetManga
-import yokai.presentation.core.Constants
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.chapter.interactor.UpdateChapter
+import ryko.domain.manga.interactor.GetManga
+import ryko.presentation.core.Constants
 import eu.kanade.tachiyomi.BuildConfig.APPLICATION_ID as ID
 
 /**

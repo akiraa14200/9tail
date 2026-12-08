@@ -46,15 +46,15 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.category.interactor.SetMangaCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.manga.interactor.GetManga
-import yokai.domain.manga.interactor.UpdateManga
-import yokai.domain.manga.models.MangaUpdate
-import yokai.domain.track.interactor.InsertTrack
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.domain.category.interactor.GetCategories
+import ryko.domain.category.interactor.SetMangaCategories
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.manga.interactor.GetManga
+import ryko.domain.manga.interactor.UpdateManga
+import ryko.domain.manga.models.MangaUpdate
+import ryko.domain.track.interactor.InsertTrack
+import ryko.i18n.MR
+import ryko.util.lang.getString
 import android.R as AR
 
 fun Manga.isLocal() = source == LocalSource.ID

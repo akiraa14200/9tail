@@ -3,8 +3,8 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import yokai.data.DatabaseHandler
-import yokai.domain.category.interactor.GetCategories
+import ryko.data.DatabaseHandler
+import ryko.domain.category.interactor.GetCategories
 
 class CategoriesBackupRestorer(
     private val getCategories: GetCategories = Injekt.get(),

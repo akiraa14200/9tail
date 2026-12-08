@@ -21,20 +21,20 @@ import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.category.interactor.SetMangaCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.chapter.models.ChapterUpdate
-import yokai.domain.history.interactor.GetHistory
-import yokai.domain.history.interactor.UpsertHistory
-import yokai.domain.library.custom.model.CustomMangaInfo.Companion.getMangaInfo
-import yokai.domain.manga.interactor.GetManga
-import yokai.domain.manga.interactor.UpdateManga
-import yokai.domain.manga.models.MangaUpdate
-import yokai.domain.track.interactor.GetTrack
-import yokai.domain.track.interactor.InsertTrack
-import yokai.domain.ui.UiPreferences
+import ryko.domain.category.interactor.GetCategories
+import ryko.domain.category.interactor.SetMangaCategories
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.chapter.interactor.UpdateChapter
+import ryko.domain.chapter.models.ChapterUpdate
+import ryko.domain.history.interactor.GetHistory
+import ryko.domain.history.interactor.UpsertHistory
+import ryko.domain.library.custom.model.CustomMangaInfo.Companion.getMangaInfo
+import ryko.domain.manga.interactor.GetManga
+import ryko.domain.manga.interactor.UpdateManga
+import ryko.domain.manga.models.MangaUpdate
+import ryko.domain.track.interactor.GetTrack
+import ryko.domain.track.interactor.InsertTrack
+import ryko.domain.ui.UiPreferences
 
 class MigrationProcessAdapter(
     val controller: MigrationListController,

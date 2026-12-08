@@ -37,14 +37,14 @@ import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.data.DatabaseHandler
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.history.interactor.GetHistory
-import yokai.domain.manga.interactor.GetLibraryManga
-import yokai.domain.track.interactor.GetTrack
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.data.DatabaseHandler
+import ryko.domain.category.interactor.GetCategories
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.history.interactor.GetHistory
+import ryko.domain.manga.interactor.GetLibraryManga
+import ryko.domain.track.interactor.GetTrack
+import ryko.i18n.MR
+import ryko.util.lang.getString
 
 class StatsDetailsPresenter(
     private val prefs: PreferencesHelper = Injekt.get(),

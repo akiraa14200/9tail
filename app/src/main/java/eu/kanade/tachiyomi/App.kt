@@ -73,18 +73,18 @@ import org.koin.core.context.startKoin
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.core.CrashlyticsLogWriter
-import yokai.core.RollingUniFileLogWriter
-import yokai.core.di.appModule
-import yokai.core.di.domainModule
-import yokai.core.di.initExpensiveComponents
-import yokai.core.di.preferenceModule
-import yokai.core.migration.Migrator
-import yokai.core.migration.migrations.migrations
-import yokai.domain.base.BasePreferences
-import yokai.domain.storage.StorageManager
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.core.CrashlyticsLogWriter
+import ryko.core.RollingUniFileLogWriter
+import ryko.core.di.appModule
+import ryko.core.di.domainModule
+import ryko.core.di.initExpensiveComponents
+import ryko.core.di.preferenceModule
+import ryko.core.migration.Migrator
+import ryko.core.migration.migrations.migrations
+import ryko.domain.base.BasePreferences
+import ryko.domain.storage.StorageManager
+import ryko.i18n.MR
+import ryko.util.lang.getString
 
 open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factory {
 

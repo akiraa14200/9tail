@@ -79,12 +79,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.manga.interactor.GetManga
-import yokai.domain.source.browse.filter.models.SavedSearch
-import yokai.i18n.MR
-import yokai.presentation.core.icons.CustomIcons
-import yokai.presentation.core.icons.LocalSource
-import yokai.util.lang.getString
+import ryko.domain.manga.interactor.GetManga
+import ryko.domain.source.browse.filter.models.SavedSearch
+import ryko.i18n.MR
+import ryko.presentation.core.icons.CustomIcons
+import ryko.presentation.core.icons.LocalSource
+import ryko.util.lang.getString
 
 /**
  * Controller to manage the catalogues available in the app.

@@ -1,13 +1,13 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    id("yokai.android.library")
-    id("yokai.android.library.compose")
+    id("ryko.android.library")
+    id("ryko.android.library.compose")
     kotlin("android")
 }
 
 android {
-    namespace = "yokai.presentation.widget"
+    namespace = "ryko.presentation.widget"
 
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

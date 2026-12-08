@@ -39,15 +39,15 @@ import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.data.DatabaseHandler
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.history.interactor.GetHistory
-import yokai.domain.history.interactor.UpsertHistory
-import yokai.domain.recents.RecentsPreferences
-import yokai.domain.recents.interactor.GetRecents
-import yokai.domain.ui.UiPreferences
-import yokai.i18n.MR
+import ryko.data.DatabaseHandler
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.chapter.interactor.UpdateChapter
+import ryko.domain.history.interactor.GetHistory
+import ryko.domain.history.interactor.UpsertHistory
+import ryko.domain.recents.RecentsPreferences
+import ryko.domain.recents.interactor.GetRecents
+import ryko.domain.ui.UiPreferences
+import ryko.i18n.MR
 
 class RecentsPresenter(
     val uiPreferences: UiPreferences = Injekt.get(),

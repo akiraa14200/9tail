@@ -1,11 +1,11 @@
 plugins {
-    id("yokai.android.library")
+    id("ryko.android.library")
     kotlin("android")
     alias(kotlinx.plugins.serialization)
 }
 
 android {
-    namespace = "yokai.core.archive"
+    namespace = "ryko.core.archive"
 }
 
 dependencies {

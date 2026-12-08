@@ -21,10 +21,10 @@ import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.TriStateCheckBox
 import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.category.interactor.InsertCategories
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.domain.category.interactor.GetCategories
+import ryko.domain.category.interactor.InsertCategories
+import ryko.i18n.MR
+import ryko.util.lang.getString
 import android.R as AR
 
 class ManageCategoryDialog(bundle: Bundle? = null) :

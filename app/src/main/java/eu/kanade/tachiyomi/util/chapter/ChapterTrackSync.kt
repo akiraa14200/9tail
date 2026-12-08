@@ -16,9 +16,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.track.interactor.GetTrack
-import yokai.domain.track.interactor.InsertTrack
+import ryko.domain.chapter.interactor.UpdateChapter
+import ryko.domain.track.interactor.GetTrack
+import ryko.domain.track.interactor.InsertTrack
 
 /**
  * Helper method for syncing a remote track with the local chapters, and back

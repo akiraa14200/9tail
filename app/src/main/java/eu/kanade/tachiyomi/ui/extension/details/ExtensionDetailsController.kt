@@ -56,8 +56,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.i18n.MR
+import ryko.util.lang.getString
 
 internal fun forwardEditTextPreferenceChange(
     dialog: EditTextResetPreference,

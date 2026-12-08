@@ -33,9 +33,9 @@ import eu.kanade.tachiyomi.util.view.setAnimVectorCompat
 import eu.kanade.tachiyomi.util.view.setCards
 import java.util.Date
 import java.util.concurrent.TimeUnit
-import yokai.i18n.MR
-import yokai.util.coil.loadManga
-import yokai.util.lang.getString
+import ryko.i18n.MR
+import ryko.util.coil.loadManga
+import ryko.util.lang.getString
 import android.R as AR
 
 class RecentMangaHolder(

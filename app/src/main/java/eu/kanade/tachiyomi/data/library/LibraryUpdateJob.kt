@@ -83,15 +83,15 @@ import kotlinx.coroutines.sync.withPermit
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.manga.interactor.GetLibraryManga
-import yokai.domain.manga.interactor.UpdateManga
-import yokai.domain.manga.models.cover
-import yokai.domain.track.interactor.GetTrack
-import yokai.domain.track.interactor.InsertTrack
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.domain.category.interactor.GetCategories
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.manga.interactor.GetLibraryManga
+import ryko.domain.manga.interactor.UpdateManga
+import ryko.domain.manga.models.cover
+import ryko.domain.track.interactor.GetTrack
+import ryko.domain.track.interactor.InsertTrack
+import ryko.i18n.MR
+import ryko.util.lang.getString
 
 class LibraryUpdateJob(private val context: Context, workerParams: WorkerParameters) :
     CoroutineWorker(context, workerParams) {

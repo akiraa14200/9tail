@@ -87,14 +87,14 @@ import rikka.sui.Sui
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.base.BasePreferences
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.extension.interactor.TrustExtension
-import yokai.domain.manga.interactor.GetManga
-import yokai.domain.source.SourcePreferences
-import yokai.domain.ui.settings.ReaderPreferences
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import ryko.domain.base.BasePreferences
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.extension.interactor.TrustExtension
+import ryko.domain.manga.interactor.GetManga
+import ryko.domain.source.SourcePreferences
+import ryko.domain.ui.settings.ReaderPreferences
+import ryko.i18n.MR
+import ryko.util.lang.getString
 
 @Deprecated("Migrating to compose", replaceWith = ReplaceWith("SettingsAdvancedController"))
 class SettingsAdvancedLegacyController : SettingsLegacyController() {

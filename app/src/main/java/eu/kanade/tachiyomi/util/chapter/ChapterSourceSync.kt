@@ -12,17 +12,17 @@ import java.util.*
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.data.DatabaseHandler
-import yokai.domain.chapter.interactor.DeleteChapter
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.InsertChapter
-import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.chapter.models.ChapterUpdate
-import yokai.domain.chapter.services.ChapterRecognition
-import yokai.domain.library.LibraryPreferences
-import yokai.domain.manga.interactor.GetExcludedScanlators
-import yokai.domain.manga.interactor.UpdateManga
-import yokai.domain.manga.models.MangaUpdate
+import ryko.data.DatabaseHandler
+import ryko.domain.chapter.interactor.DeleteChapter
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.chapter.interactor.InsertChapter
+import ryko.domain.chapter.interactor.UpdateChapter
+import ryko.domain.chapter.models.ChapterUpdate
+import ryko.domain.chapter.services.ChapterRecognition
+import ryko.domain.library.LibraryPreferences
+import ryko.domain.manga.interactor.GetExcludedScanlators
+import ryko.domain.manga.interactor.UpdateManga
+import ryko.domain.manga.models.MangaUpdate
 
 /**
  * Helper method for syncing the list of chapters from the source with the ones from the database.

@@ -49,9 +49,9 @@ import eu.kanade.tachiyomi.util.view.resetStrokeColor
 import io.noties.markwon.Markwon
 import io.noties.markwon.SoftBreakAddsNewLinePlugin
 import android.text.method.LinkMovementMethod
-import yokai.i18n.MR
-import yokai.util.coil.loadManga
-import yokai.util.lang.getString
+import ryko.i18n.MR
+import ryko.util.coil.loadManga
+import ryko.util.lang.getString
 import android.R as AR
 
 @SuppressLint("ClickableViewAccessibility")

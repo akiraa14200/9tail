@@ -67,23 +67,23 @@ import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.category.interactor.SetMangaCategories
-import yokai.domain.category.interactor.UpdateCategories
-import yokai.domain.category.models.CategoryUpdate
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.chapter.interactor.UpdateChapter
-import yokai.domain.chapter.models.ChapterUpdate
-import yokai.domain.history.interactor.GetHistory
-import yokai.domain.library.LibraryPreferences
-import yokai.domain.manga.interactor.GetLibraryManga
-import yokai.domain.manga.interactor.GetManga
-import yokai.domain.manga.interactor.UpdateManga
-import yokai.domain.manga.models.MangaUpdate
-import yokai.domain.track.interactor.GetTrack
-import yokai.i18n.MR
-import yokai.util.isLewd
-import yokai.util.lang.getString
+import ryko.domain.category.interactor.GetCategories
+import ryko.domain.category.interactor.SetMangaCategories
+import ryko.domain.category.interactor.UpdateCategories
+import ryko.domain.category.models.CategoryUpdate
+import ryko.domain.chapter.interactor.GetChapter
+import ryko.domain.chapter.interactor.UpdateChapter
+import ryko.domain.chapter.models.ChapterUpdate
+import ryko.domain.history.interactor.GetHistory
+import ryko.domain.library.LibraryPreferences
+import ryko.domain.manga.interactor.GetLibraryManga
+import ryko.domain.manga.interactor.GetManga
+import ryko.domain.manga.interactor.UpdateManga
+import ryko.domain.manga.models.MangaUpdate
+import ryko.domain.track.interactor.GetTrack
+import ryko.i18n.MR
+import ryko.util.isLewd
+import ryko.util.lang.getString
 
 typealias LibraryMap = Map<Category, List<LibraryItem>>
 typealias LibraryMutableMap = MutableMap<Category, List<LibraryItem>>

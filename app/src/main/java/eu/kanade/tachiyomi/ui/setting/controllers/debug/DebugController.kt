@@ -11,8 +11,8 @@ import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import java.text.DateFormat
-import yokai.i18n.MR
-import yokai.presentation.settings.screen.about.getFormattedBuildTime
+import ryko.i18n.MR
+import ryko.presentation.settings.screen.about.getFormattedBuildTime
 
 class DebugController : SettingsLegacyController() {
 

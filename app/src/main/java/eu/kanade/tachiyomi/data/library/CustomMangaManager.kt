@@ -17,16 +17,16 @@ import nl.adaptivity.xmlutil.serialization.XML
 import nl.adaptivity.xmlutil.serialization.XmlSerialName
 import nl.adaptivity.xmlutil.serialization.XmlValue
 import uy.kohesive.injekt.injectLazy
-import yokai.core.metadata.COMIC_INFO_EDITS_FILE
-import yokai.core.metadata.ComicInfo
-import yokai.core.metadata.ComicInfoPublishingStatus
-import yokai.core.metadata.copyFromComicInfo
-import yokai.domain.library.custom.interactor.CreateCustomManga
-import yokai.domain.library.custom.interactor.DeleteCustomManga
-import yokai.domain.library.custom.interactor.GetCustomManga
-import yokai.domain.library.custom.interactor.RelinkCustomManga
-import yokai.domain.library.custom.model.CustomMangaInfo
-import yokai.domain.library.custom.model.CustomMangaInfo.Companion.getMangaInfo
+import ryko.core.metadata.COMIC_INFO_EDITS_FILE
+import ryko.core.metadata.ComicInfo
+import ryko.core.metadata.ComicInfoPublishingStatus
+import ryko.core.metadata.copyFromComicInfo
+import ryko.domain.library.custom.interactor.CreateCustomManga
+import ryko.domain.library.custom.interactor.DeleteCustomManga
+import ryko.domain.library.custom.interactor.GetCustomManga
+import ryko.domain.library.custom.interactor.RelinkCustomManga
+import ryko.domain.library.custom.model.CustomMangaInfo
+import ryko.domain.library.custom.model.CustomMangaInfo.Companion.getMangaInfo
 
 class CustomMangaManager(val context: Context) {
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -199,13 +199,13 @@ class CustomMangaManager(val context: Context) {
     }
 
     @Serializable
-    @XmlSerialName("ComicListYokai", "http://www.w3.org/2001/XMLSchema", "yk")
+    @XmlSerialName("ComicListRyko", "http://www.w3.org/2001/XMLSchema", "yk")
     data class ComicList(
-        val comics: List<ComicInfoYokai>? = null,
+        val comics: List<ComicInfoRyko>? = null,
     ) {
         @Serializable
-        @XmlSerialName("ComicInfoYokai", "http://www.w3.org/2001/XMLSchema", "yk")
-        data class ComicInfoYokai(
+        @XmlSerialName("ComicInfoRyko", "http://www.w3.org/2001/XMLSchema", "yk")
+        data class ComicInfoRyko(
             @XmlValue(true) val value: ComicInfo,
             var id: Long? = null,
         ) {
@@ -218,7 +218,7 @@ class CustomMangaManager(val context: Context) {
                     description: String? = null,
                     genre: Array<String>? = null,
                     status: Int? = null,
-                ): ComicInfoYokai {
+                ): ComicInfoRyko {
                     return create(
                         id = id,
                         title = title,
@@ -238,8 +238,8 @@ class CustomMangaManager(val context: Context) {
                     description: String? = null,
                     genre: String? = null,
                     status: Int? = null,
-                ): ComicInfoYokai {
-                    return ComicInfoYokai(
+                ): ComicInfoRyko {
+                    return ComicInfoRyko(
                         id = id,
                         value = ComicInfo(
                             title = null,
