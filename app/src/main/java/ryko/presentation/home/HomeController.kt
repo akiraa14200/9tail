@@ -43,6 +43,7 @@ import eu.kanade.tachiyomi.data.track.anilist.AnilistCatalogueApi
 import eu.kanade.tachiyomi.data.track.anilist.CatalogueManga
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.ui.base.controller.BaseComposeController
+import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import kotlinx.coroutines.launch
@@ -74,6 +75,7 @@ class HomeController : BaseComposeController() {
         var error by remember { mutableStateOf<String?>(null) }
         var selectedTab by remember { mutableStateOf(0) }
         var synopsisExpanded by remember { mutableStateOf(false) }
+        var showReadPicker by remember { mutableStateOf(false) }
 
         suspend fun loadPage(reset: Boolean) {
             if (isLoading) return
@@ -154,11 +156,7 @@ class HomeController : BaseComposeController() {
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
-                        onClick = {
-                            router.pushController(
-                                GlobalSearchController(selected.title.userPreferred, searchAllInstalled = true).withFadeTransaction(),
-                            )
-                        },
+                        onClick = { showReadPicker = true },
                         modifier = Modifier.weight(1f),
                     ) {
                         Text("Read")
@@ -224,6 +222,27 @@ class HomeController : BaseComposeController() {
                     2 -> Text("AniList score: ${selected.averageScore?.let { "%.1f / 10".format(it / 10f) } ?: "Not rated"}\nPopularity: ${selected.popularity ?: "Unknown"}")
                     else -> Text("Social and community features will appear here when connected to an AniList account.")
                 }
+            }
+            if (showReadPicker) {
+                ExtensionReadPicker(
+                    title = selected.title.userPreferred,
+                    alternativeTitles = listOfNotNull(
+                        selected.title.english,
+                        selected.title.romaji,
+                        selected.title.native,
+                    ),
+                    onDismiss = { showReadPicker = false },
+                    onMangaSelected = { sourceManga ->
+                        showReadPicker = false
+                        router.pushController(
+                            MangaDetailsController(
+                                sourceManga,
+                                fromCatalogue = true,
+                                chapterListOnly = true,
+                            ).withFadeTransaction(),
+                        )
+                    },
+                )
             }
             return
         }
