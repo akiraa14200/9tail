@@ -46,6 +46,7 @@ open class GlobalSearchPresenter(
     val sourceManager: SourceManager = Injekt.get(),
     private val preferences: PreferencesHelper = Injekt.get(),
     private val coverCache: CoverCache = Injekt.get(),
+    private val searchAllInstalled: Boolean = false,
 ) : BaseCoroutinePresenter<GlobalSearchController>() {
     private val getManga: GetManga by injectLazy()
     private val insertManga: InsertManga by injectLazy()
@@ -112,6 +113,7 @@ open class GlobalSearchPresenter(
 
     private fun getSourcesToQuery(): List<CatalogueSource> {
         if (sourcesToUse != null) return sourcesToUse
+        if (searchAllInstalled) return sourceManager.getCatalogueSources().sortedBy { "${it.name} (${it.lang})" }
         val filter = extensionFilter
         val enabledSources = getEnabledSources()
         if (filter.isNullOrEmpty()) {
