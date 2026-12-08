@@ -132,6 +132,7 @@
     <!-- Main Screens -->
 
     <!-- Library -->
+    <string name="home">Home</string>
     <string name="library">Library</string>
     <string name="your_library">Your library</string>
     <string name="updating_library">Updating library</string>
