@@ -47,12 +47,12 @@ class AnilistCatalogueApi(
         private const val API_URL = "https://graphql.anilist.co/"
 
         private val CATALOGUE_QUERY = """
-            query RykoMangaCatalogue(${' {
-              Page(page: ${' {
+            query RykoMangaCatalogue(${'$'}page: Int!, ${'$'}search: String) {
+              Page(page: ${'$'}page, perPage: 30) {
                 pageInfo {
                   hasNextPage
                 }
-                media(type: MANGA, search: ${' [POPULARITY_DESC], format_not_in: [NOVEL]) {
+                media(type: MANGA, search: ${'$'}search, sort: [POPULARITY_DESC], format_not_in: [NOVEL]) {
                   id
                   title {
                     userPreferred
