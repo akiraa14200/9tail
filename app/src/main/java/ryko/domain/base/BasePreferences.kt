@@ -33,6 +33,8 @@ class BasePreferences(private val preferenceStore: PreferenceStore) {
 
     fun hasShownOnboarding() = preferenceStore.getBoolean(Preference.appStateKey("onboarding_complete"), false)
 
+    fun storagePickerPrompted() = preferenceStore.getBoolean(Preference.appStateKey("storage_picker_prompted"), false)
+
     fun crashReport() = preferenceStore.getBoolean("pref_crash_report", false)
 
     fun longTapBrowseNavBehaviour() = preferenceStore.getEnum("pref_browser_long_tap", LongTapBrowse.DEFAULT)
