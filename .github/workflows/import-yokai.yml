@@ -5,7 +5,7 @@ on:
     branches:
       - mihon-reader
     paths:
-      - yokai-master.zip
+      - .github/workflows/import-yokai.yml
 
 permissions:
   contents: write
@@ -31,13 +31,19 @@ jobs:
           mkdir -p /tmp/yokai-import
           unzip -q yokai-master.zip -d /tmp/yokai-import
           test -f /tmp/yokai-import/yokai-master/settings.gradle.kts
-          rsync -a --delete --exclude='.git/' /tmp/yokai-import/yokai-master/ ./
+          # Keep repository-specific Actions workflows; the GitHub App token
+          # is intentionally not allowed to modify workflow definitions.
+          rsync -a --delete --exclude='.git/' --exclude='.github/workflows/***' /tmp/yokai-import/yokai-master/ ./
           chmod +x ./gradlew
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Import complete Yokai Android project as Ryko base"
-          git push origin HEAD:mihon-reader
+          if git diff --cached --quiet; then
+            echo "No source changes to import."
+          else
+            git commit -m "Import complete Yokai Android project as Ryko base"
+            git push origin HEAD:mihon-reader
+          fi
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
