@@ -1237,10 +1237,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     @IdRes
     private fun startingTab(): Int {
         return when (preferences.startingTab().get()) {
+            -4 -> R.id.nav_home
             0, -1 -> R.id.nav_library
             1, -2 -> R.id.nav_recents
             -3 -> R.id.nav_browse
-            else -> R.id.nav_library
+            else -> R.id.nav_home
         }
     }
 
