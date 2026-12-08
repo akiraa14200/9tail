@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -27,7 +28,7 @@ class AnilistCatalogueApi(client: OkHttpClient, private val json: Json) {
             put("query", CATALOGUE_QUERY)
             putJsonObject("variables") {
                 put("page", page)
-                put("search", search?.takeIf { it.isNotBlank() } ?: JsonNull)
+                put("search", search?.takeIf { it.isNotBlank() }?.let(::JsonPrimitive) ?: JsonNull)
             }
         }
 
