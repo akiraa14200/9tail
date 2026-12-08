@@ -67,7 +67,7 @@ class SettingsGeneralController : SettingsLegacyController() {
             entryValues = (0 downTo -4).toList()
             defaultValue = 0
             customSelectedValue = when (val value = preferences.startingTab().get()) {
-                in -3..-1 -> value
+                in -4..-1 -> value
                 else -> 0
             }
 
