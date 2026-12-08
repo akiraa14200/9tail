@@ -84,6 +84,9 @@ android {
             versionNameSuffix = "-d${commitCount}"
         }
         getByName("release") {
+            // CI fallback signing keeps the APK installable for device testing.
+            // Replace with a persistent private release keystore before publishing updates.
+            signingConfig = signingConfigs.getByName("debug")
             isShrinkResources = true
             isMinifyEnabled = true
             proguardFiles("proguard-android-optimize.txt", "proguard-rules.pro")
