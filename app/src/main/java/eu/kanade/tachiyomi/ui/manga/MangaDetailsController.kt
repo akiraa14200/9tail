@@ -307,6 +307,7 @@ class MangaDetailsController :
         })
         binding.fab.transitionName = "details start reading transition"
         binding.fab.setOnClickListener { readNextChapter(it) }
+        if (chapterListOnly) binding.fab.isVisible = false
 
         presenter.onCreateLate()
         binding.swipeRefresh.isRefreshing = presenter.isLoading
@@ -907,6 +908,10 @@ class MangaDetailsController :
     }
 
     fun updateFab() {
+        if (chapterListOnly) {
+            binding.fab.isVisible = false
+            return
+        }
         val context = view?.context ?: return
         val nextChapter = presenter.getNextUnreadChapter()
         binding.fab.isEnabled = nextChapter != null
