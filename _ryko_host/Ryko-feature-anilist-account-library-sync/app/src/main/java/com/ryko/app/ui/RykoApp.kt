@@ -1,0 +1,217 @@
+package com.ryko.app.ui
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Newspaper
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.ryko.app.ui.screens.BrowseScreen
+import com.ryko.app.ui.screens.CharacterScreen
+import com.ryko.app.ui.screens.HomeScreen
+import com.ryko.app.ui.screens.MediaDetailsScreen
+import com.ryko.app.ui.screens.NewsScreen
+import com.ryko.app.ui.screens.PlaceholderScreen
+import com.ryko.app.ui.screens.ProfileScreen
+import com.ryko.app.ui.screens.LibraryScreen
+import com.ryko.app.ui.screens.VideoScreen
+import com.ryko.app.ui.screens.SettingsScreen
+import com.ryko.app.ui.theme.AppearanceSettings
+
+private data class Destination(
+    val route: String,
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+)
+
+@Composable
+fun RykoApp(
+    onAniListConnect: () -> Unit,
+    appearanceSettings: AppearanceSettings,
+    onAppearanceSettingsChange: (AppearanceSettings) -> Unit,
+) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+    val showBottomBar = currentDestination?.route != "settings"
+    val destinations = listOf(
+        Destination("home", "Home", Icons.Filled.Home),
+        Destination("browse", "Browse", Icons.Filled.Explore),
+        Destination("library", "Library", Icons.Filled.Bookmarks),
+        Destination("news", "News", Icons.Filled.Newspaper),
+        Destination("profile", "Profile", Icons.Filled.Person),
+    )
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (showBottomBar) {
+                val floating = appearanceSettings.navigationStyle == AppearanceSettings.NAV_PILL
+                val minimal = appearanceSettings.navigationStyle == AppearanceSettings.NAV_MINIMAL
+                val barModifier = if (floating) {
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                        .navigationBarsPadding()
+                } else Modifier.navigationBarsPadding()
+                NavigationBar(
+                    modifier = barModifier,
+                    containerColor = when {
+                        floating -> androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh
+                        minimal -> androidx.compose.material3.MaterialTheme.colorScheme.background
+                        else -> androidx.compose.material3.MaterialTheme.colorScheme.surface
+                    },
+                    tonalElevation = if (minimal) 0.dp else 3.dp,
+                ) {
+                    destinations.forEach { destination ->
+                        val selected = currentDestination?.hierarchy?.any {
+                            it.route?.startsWith(destination.route) == true
+                        } == true
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected) 1.12f else 1f,
+                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                            label = "navigation-icon-scale",
+                        )
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                val route = if (destination.route == "browse") "browse?focus=false&type=All" else destination.route
+                                navController.navigate(route) {
+                                    popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    destination.icon,
+                                    contentDescription = destination.label,
+                                    modifier = Modifier.graphicsLayer { scaleX = iconScale; scaleY = iconScale },
+                                )
+                            },
+                            label = { Text(destination.label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = "home",
+            modifier = Modifier.statusBarsPadding().padding(innerPadding).consumeWindowInsets(innerPadding),
+            enterTransition = { fadeIn(tween(220)) },
+            exitTransition = { fadeOut(tween(180)) },
+            popEnterTransition = { fadeIn(tween(220)) },
+            popExitTransition = { fadeOut(tween(180)) },
+        ) {
+            composable("home") {
+                HomeScreen(
+                    onSearchClick = { navController.navigate("browse?focus=true&type=All") { launchSingleTop = true } },
+                    onBrowseClick = { type -> navController.navigate("browse?focus=false&type=$type") { launchSingleTop = true } },
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                    onVideoClick = { navController.navigate("video") { launchSingleTop = true } },
+                )
+            }
+            composable(
+                route = "browse?focus={focus}&type={type}",
+                enterTransition = { slideInVertically(tween(240)) { -it } + fadeIn(tween(180)) },
+                exitTransition = { slideOutVertically(tween(180)) { -it } + fadeOut(tween(160)) },
+                popEnterTransition = { fadeIn(tween(180)) },
+                popExitTransition = { slideOutVertically(tween(180)) { -it } + fadeOut(tween(160)) },
+                arguments = listOf(
+                    navArgument("focus") { type = NavType.BoolType; defaultValue = false },
+                    navArgument("type") { type = NavType.StringType; defaultValue = "All" },
+                ),
+            ) { entry ->
+                BrowseScreen(
+                    focusSearch = entry.arguments?.getBoolean("focus") == true,
+                    initialType = entry.arguments?.getString("type") ?: "All",
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                )
+            }
+            composable(
+                route = "details/{mediaType}/{mediaId}",
+                enterTransition = { slideInHorizontally(tween(260)) { it / 14 } + fadeIn(tween(220)) },
+                exitTransition = { slideOutHorizontally(tween(180)) { -it / 24 } + fadeOut(tween(160)) },
+                popEnterTransition = { slideInHorizontally(tween(240)) { -it / 14 } + fadeIn(tween(220)) },
+                popExitTransition = { slideOutHorizontally(tween(180)) { it / 24 } + fadeOut(tween(160)) },
+                arguments = listOf(
+                    navArgument("mediaType") { type = NavType.StringType },
+                    navArgument("mediaId") { type = NavType.StringType },
+                ),
+            ) { entry ->
+                val mediaType = entry.arguments?.getString("mediaType") ?: "anime"
+                val mediaId = entry.arguments?.getString("mediaId") ?: "preview"
+                val title = mediaId.replace("-", " ").replaceFirstChar { it.uppercase() }
+                MediaDetailsScreen(
+                    title = title,
+                    mediaType = mediaType,
+                    onBack = { navController.popBackStack() },
+                    onCharacterClick = { id -> navController.navigate("character/$id") },
+                    mediaId = mediaId.toIntOrNull() ?: -1,
+                    onMediaClick = { type, id -> navController.navigate("details/$type/$id") },
+                    onAniListConnect = onAniListConnect,
+                )
+            }
+            composable(
+                route = "character/{characterId}",
+                arguments = listOf(navArgument("characterId") { type = NavType.StringType }),
+            ) { entry ->
+                CharacterScreen(
+                    characterId = entry.arguments?.getString("characterId") ?: "kairo-ren",
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable("library") {
+                LibraryScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
+            }
+            composable("video") {
+                VideoScreen(onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
+            }
+            composable("news") { NewsScreen() }
+            composable("profile") {
+                ProfileScreen(onSettingsClick = { navController.navigate("settings") }, onAniListConnect = onAniListConnect, onMediaClick = { type, id -> navController.navigate("details/$type/$id") })
+            }
+            composable("settings") {
+                SettingsScreen(
+                    settings = appearanceSettings,
+                    onSettingsChange = onAppearanceSettingsChange,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
+    }
+}
