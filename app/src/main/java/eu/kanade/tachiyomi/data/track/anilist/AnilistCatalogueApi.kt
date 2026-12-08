@@ -16,7 +16,7 @@ import kotlinx.serialization.json.putJsonObject
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/** Public AniList catalogue access; browsing works before account linking. */
+/** Public AniList GraphQL catalogue access; browsing works before account linking. */
 class AnilistCatalogueApi(client: OkHttpClient, private val json: Json) {
     private val catalogueClient = client.newBuilder()
         .rateLimit(permits = 85, period = 1, unit = TimeUnit.MINUTES)
