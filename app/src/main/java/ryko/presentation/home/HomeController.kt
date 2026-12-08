@@ -44,6 +44,7 @@ import eu.kanade.tachiyomi.data.track.anilist.CatalogueManga
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.ui.base.controller.BaseComposeController
 import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
+import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import uy.kohesive.injekt.Injekt
@@ -155,7 +156,7 @@ class HomeController : BaseComposeController() {
                     Button(
                         onClick = {
                             router.pushController(
-                                GlobalSearchController(selected.title.userPreferred, searchAllInstalled = true),
+                                GlobalSearchController(selected.title.userPreferred, searchAllInstalled = true).withFadeTransaction(),
                             )
                         },
                         modifier = Modifier.weight(1f),
