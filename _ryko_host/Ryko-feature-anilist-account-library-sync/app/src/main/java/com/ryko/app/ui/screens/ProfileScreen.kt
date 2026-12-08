@@ -514,6 +514,17 @@ private fun MediaListCard(entry: JSONObject, anime: Boolean, onMediaClick: (Stri
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (total > 0) LinearProgressIndicator(progress = (progress.toFloat() / total).coerceIn(0f, 1f),
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape))
+                if (!anime) {
+                    OutlinedButton(
+                        onClick = { onMediaClick("MANGA", media.optInt("id")) },
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    ) {
+                        Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text("Read")
+                    }
+                }
             }
             if (entry.optDouble("score") > 0.0) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Filled.Star, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp))
