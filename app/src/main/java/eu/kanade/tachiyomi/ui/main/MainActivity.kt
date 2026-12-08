@@ -149,7 +149,7 @@ import ryko.domain.recents.interactor.GetRecents
 import ryko.i18n.MR
 import ryko.presentation.core.Constants
 import ryko.presentation.extension.repo.ExtensionRepoController
-import ryko.presentation.onboarding.OnboardingController
+import ryko.presentation.home.HomeController
 import ryko.util.lang.getString
 import android.R as AR
 
@@ -516,6 +516,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         if (router.hasRootController()) {
             nav.selectedItemId =
                 when (router.backstack.firstOrNull()?.controller) {
+                    is HomeController -> R.id.nav_home
                     is RecentsController -> R.id.nav_recents
                     is BrowseController -> R.id.nav_browse
                     else -> R.id.nav_library
@@ -539,6 +540,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             if (currentRoot?.tag()?.toIntOrNull() != id) {
                 setRoot(
                     when (id) {
+                        R.id.nav_home -> HomeController()
                         R.id.nav_library -> if (basePreferences.composeLibrary().get()) LibraryComposeController() else LibraryController()
                         R.id.nav_recents -> RecentsController()
                         else -> BrowseController()
@@ -559,9 +561,6 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             // Set start screen
             if (!handleIntentAction(intent)) {
                 goToStartingTab()
-                if (!basePreferences.hasShownOnboarding().get()) {
-                    router.pushController(OnboardingController().withFadeInTransaction())
-                }
             }
         }
 
